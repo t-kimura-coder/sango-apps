@@ -25,18 +25,21 @@ test("パックが無い時は、取り込みの案内が出る", async ({ page 
   expect(errors).toEqual([]);
 });
 
-test("デモ：ホームが出て、言葉から事例を引ける", async ({ page }) => {
+test("デモ：ホームが出て、言葉から症例を引ける。出来事（定期点検の記録）は引いても出ない", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto(URL + "?demo=1");
   await expect(page.locator(".tile")).toHaveCount(4);
   await expect(page.locator(".g-row").first()).toContainText("サンプル商店");
+  // ホームの数は、症例と出来事を分けて出す（デモは 症例 3・出来事 3・現場 3）
+  await expect(page.locator(".stat span")).toHaveText(["症例", "現場の出来事", "現場"]);
+  await expect(page.locator(".stat b")).toHaveText(["3", "3", "3"]);
   await page.locator("#q").fill("床鳴りがする");
   await page.locator("#q").press("Enter");
-  await expect(page.locator(".case").first()).toContainText("寝室で床鳴りがした");
-  await expect(page.locator(".case").first().locator(".pill.after")).toBeVisible();
-  // その後だけに絞ると、建てた時のカードは出ない
-  await page.locator('[data-f="after"]').click();
-  await expect(page.locator(".case .pill.new")).toHaveCount(0);
+  await expect(page.locator(".case").first()).toBeVisible();
+  await expect(page.locator(".case .pill.ev")).toHaveCount(0);
+  await expect(page.locator(".case", { hasText: "寝室で床鳴りがした" })).toHaveCount(0);
+  // 引渡しの後の症例が無い時は、「その後」で絞るボタンを出さない
+  await expect(page.locator('[data-f="after"]')).toHaveCount(0);
   // 現場名でも探せる
   await page.locator("#q").fill("見本");
   await page.locator("#q").press("Enter");
@@ -44,15 +47,39 @@ test("デモ：ホームが出て、言葉から事例を引ける", async ({ pa
   expect(errors).toEqual([]);
 });
 
-test("デモ：現場のカルテに、建てた時 → その後 のつながりが出る", async ({ page }) => {
+test("デモ：現場のカルテに、その後の出来事が印付きで出て、症例と分かれる", async ({ page }) => {
   await page.goto(URL + "?demo=1#/genba/26-91");
   await expect(page.locator("#title")).toHaveText("見本一郎様邸");
-  await expect(page.getByText("同じ出来事かは未確認")).toBeVisible();
+  await expect(page.getByText("同じ事が元かは未確認")).toBeVisible();
   await expect(page.locator(".line.after .case")).toHaveCount(1);
+  await expect(page.locator(".line.after .case .pill.ev")).toHaveText("出来事");
   await expect(page.locator(".line.new .case")).toHaveCount(2);
-  // カードを開くと、3つの見出しが出る
+  await expect(page.locator(".line.new .case .pill.ev")).toHaveCount(0);
+  // 出来事を開くと、「現場の出来事」として出て、症例の下書きにする道がある
   await page.locator(".line.after .case").click();
-  await expect(page.locator(".rw .k")).toContainText(["何が要因で", "どうなった", "どうした方が良かった"]);
+  await expect(page.locator("#title")).toHaveText("現場の出来事");
+  await expect(page.locator(".rw .k")).toContainText(["どうなった", "何が要因で", "どう直した"]);
+  await expect(page.getByText("症例の下書きになります")).toBeVisible();
+  // 症例を開くと、3つの見出しが出る
+  await page.goto(URL + "?demo=1#/card/J26-901");
+  await expect(page.locator("#title")).toHaveText("事例カード");
+  await expect(page.locator(".rw .k")).toContainText(["どうなった", "何が要因で", "どうした方が良かった"]);
+});
+
+test("種別の入ったパックでは、種別で症例と出来事を分ける", async ({ page }) => {
+  await page.goto(URL);
+  const demo = await page.evaluate(() => window.KARTE_DEMO);
+  // 定期点検の場面でも、種別が「症例」なら引ける（出来事から症例に上げた物）
+  const cards = demo.cards.map((c) => ({ ...c, "種別": c.id === "T-901" ? "症例" : (c.id.startsWith("T-") ? "出来事" : "症例") }));
+  await page.locator("#packFile").setInputFiles({ name: "pack.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ ...demo, demo: false, version: "test-kind", cards })) });
+  await page.locator(".tile").first().waitFor();
+  await expect(page.locator(".stat b")).toHaveText(["4", "2", "3"]);
+  await page.goto(URL + "#/hiku");
+  await page.locator("#q").fill("床鳴りがする");
+  await page.locator("#q").press("Enter");
+  await expect(page.locator(".case", { hasText: "寝室で床鳴りがした" })).toHaveCount(1);
+  // 引渡しの後の症例があるので、「その後」で絞るボタンが出る
+  await expect(page.locator('[data-f="after"]')).toBeVisible();
 });
 
 test("デモ：現場一覧を期でくくれる。事例も期で絞れる", async ({ page }) => {

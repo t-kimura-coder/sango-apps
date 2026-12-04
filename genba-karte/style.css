@@ -92,6 +92,8 @@ select.chip{appearance:auto;padding-right:8px}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;border-radius:999px;padding:2px 10px;font-weight:700;white-space:nowrap}
 .pill.new{background:var(--wood-soft);color:var(--wood-text)}
 .pill.after{background:var(--leaf-soft);color:var(--leaf-text)}
+.pill.ev{background:var(--surface-sub);color:var(--sub);border:1px dashed var(--muted)}
+.case.event{border-left:4px solid var(--muted)}
 .pill.ok{background:var(--ok-soft);color:var(--ok-text)}
 .pill.wait{background:var(--warn-soft);color:var(--warn-text)}
 .rows{display:grid;gap:8px;margin-top:10px}

@@ -1,9 +1,10 @@
 // 現場カルテ（genba-karte）。過去の現場の事例を、言葉から引く・現場ごとに並べる・振り返る時に足す。
 // 社内データ（事例カード・現場名・札・言い換え）はここに書かない。カルテパックの JSON を取り込む。作りは 設計メモ.md
-const APP_VERSION = 4;
+const APP_VERSION = 5;
 // お知らせ。機能追加・不具合修正のたびに、先頭へ {date, type: "feature"|"fix", text} を追記する（現場ナビと同じ形）
 // （自動では増えないので、書き忘れるとお知らせが古いまま残る）
 const ANNOUNCEMENTS = [
+  { date: "2026-12-04", type: "feature", text: "「症例」と「現場の出来事」を分けました。事例を引くと出るのは症例（ほかの現場でも使える学び）だけです。定期点検の記録は、現場のカルテの「その後」に「出来事」の印を付けて並びます。出来事に「どうした方が良かった」を足すと、症例の下書きになります" },
   { date: "2026-11-18", type: "feature", text: "「そう言えばを足す」で、現場を期で絞って選べるようにしました。最初は一番新しい期の現場だけが並びます（期の入ったカルテパックを取り込んだ時）" },
   { date: "2026-11-18", type: "feature", text: "ダークモードを足しました。設定の「表示の色」で、端末と同じ・ライト・ダークを選べます" },
   { date: "2026-11-18", type: "feature", text: "お知らせを足しました（ホーム右上のベル）。「新しい機能」と「直したこと」に分けて出します" },
@@ -21,6 +22,10 @@ function usePack(p){
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const isAfter = c => (c['場面'] || '').startsWith('アフター');
+// 症例（事例カード：ほかの現場でも使える学び）と、現場の出来事（その現場で何があり、どう直したか）を分ける（2026-12-03 工事事務の決定）
+// パックの「種別」で見分ける。「種別」が無い古いパックは、定期点検（アフター）の物を出来事とみなす
+const isEvent = c => c['種別'] ? c['種別'] === '出来事' : isAfter(c);
+const isCase = c => !isEvent(c);
 const none = v => !v || v === '記録なし' || String(v).startsWith('記録なし');
 
 // ---- 線のアイコン ----
@@ -69,6 +74,7 @@ function search(q, filter, ki){
   const words = Object.keys(ALIAS).filter(w => qq.includes(w));
   const out = [];
   for (const c of CARDS) {
+    if (isEvent(c)) continue;   // 引くのは症例だけ。出来事は現場のカルテで見る
     if (filter === 'new' && isAfter(c)) continue;
     if (filter === 'after' && !isAfter(c)) continue;
     if (ki && String(kiOf(c['物件'])) !== String(ki)) continue;
@@ -86,15 +92,18 @@ function search(q, filter, ki){
 // ---- 部品 ----
 const gname = k => NAMES[k] || '現場 ' + k;
 const pillScene = c => isAfter(c) ? `<span class="pill after">${ic('sprout')}その後<small style="font-weight:400">${esc((c['場面'].match(/（(.+)）/)||[])[1] || '')}</small></span>` : `<span class="pill new">${ic('hammer')}建てた時</span>`;
+const pillKind = c => isEvent(c) ? `<span class="pill ev">${ic('pin')}出来事</span>` : '';
 const pillCheck = c => String(c['確認']||'').startsWith('確認済み') ? `<span class="pill ok">${ic('check')}確認済み</span>` : `<span class="pill wait">未確認</span>`;
 const rw = (cls, icon, k, v, alt) => `<div class="rw ${cls}"><span class="k">${ic(icon)}${k}</span><div class="v">${none(v) ? `<span class="empty">${alt}</span>` : esc(v)}</div></div>`;
 function caseRow(c, hit){
   const tags = [...(c['工程']||[]), ...(c['部位']||[]), ...(c['症状']||[])];
-  return `<a class="case" href="#/card/${encodeURIComponent(c.id)}">
+  const ev = isEvent(c);
+  return `<a class="case${ev ? ' event' : ''}" href="#/card/${encodeURIComponent(c.id)}">
     <div class="hd">${ic('home')}<span class="nm">${esc(gname(c['物件']))}</span><span class="id">${esc(c.id)}</span>${ic('chev')}</div>
-    <div class="pills">${pillScene(c)}</div>
+    <div class="pills">${pillKind(c)}${pillScene(c)}</div>
     <div class="t">${esc(c['題'])}</div>
-    <div class="rows">${rw('', 'cause', '何が要因で', c['原因'], '記録なし')}${rw('next', 'bulb', 'どうした方が良かった', c['次からの手'], '記録なし（振り返る時に足す）')}</div>
+    <div class="rows">${ev ? rw('', 'cause', '何が要因で', c['原因'], '記録なし') + rw('', 'wrench', 'どう直した', c['対処'], '記録なし')
+      : rw('', 'cause', '何が要因で', c['原因'], '記録なし') + rw('next', 'bulb', 'どうした方が良かった', c['次からの手'], '記録なし（振り返る時に足す）')}</div>
     <div class="tags">${tags.slice(0,6).map(x => `<span class="tag${hit && hit.includes(x) ? ' hit' : ''}">${esc(x)}</span>`).join('')}</div></a>`;
 }
 const kiOf = k => (BUKKEN[k] || {})['期'];
@@ -107,11 +116,11 @@ function kindImg(k){ const b = BUKKEN[k] || {}, y = String(b['用途'] || '');
   if (String(b['種類'] || '').includes('リフォーム')) return 'kind-reform.webp';
   return /店|事務所|美容|レストラン|倉庫|販売|AP|アパート|OFFICE/i.test(y) ? 'kind-shop.webp' : 'kind-house.webp'; }
 function bukkenRow(k){
-  const cs = CARDS.filter(c => c['物件'] === k), a = cs.filter(isAfter).length;
+  const cs = CARDS.filter(c => c['物件'] === k), a = cs.filter(isEvent).length;
   return `<a class="g-row" href="#/genba/${encodeURIComponent(k)}">
     <div class="thumb">${img(kindImg(k))}</div>
     <div style="min-width:0"><div class="n">${esc(gname(k))}</div><div class="s">${kiPill(k)}${NAMES[k] ? `<span class="kigo">${esc(k)}</span>　` : ''}${esc(bukkenLabel(k))}</div>
-      <div class="c"><span>${ic('hammer')} 建てた時 <b>${cs.length - a}</b>件</span><span>${ic('sprout')} その後 <b>${a}</b>件</span></div></div>
+      <div class="c"><span>${ic('book')} 症例 <b>${cs.length - a}</b>件</span><span>${ic('pin')} 出来事 <b>${a}</b>件</span></div></div>
     <span class="chev">${ic('chev')}</span></a>`;
 }
 const WORDS = ['床鳴り','クロスの隙間','結露','タイルの割れ','建具','暖房','雪','お隣','見積の漏れ','気密'];
@@ -124,21 +133,21 @@ const tile = (href, pic, t, s, soon) => `<a class="tile${soon ? ' soon' : ''}" h
 function home(){
   const years = [...new Set(Object.keys(BUKKEN).filter(k => /^\d/.test(k)).map(k => k.slice(0,2)))].sort().reverse();
   const recent = Object.keys(BUKKEN).filter(k => k.startsWith(years[0])).sort().reverse().slice(0, 4);
-  const after = CARDS.filter(isAfter).length;
+  const after = CARDS.filter(isEvent).length;
   return `<div class="brand">${img('icon-96.png')}<div><b>現場カルテ</b><span>建てた時も、その後も。</span></div>${acts()}</div>
     <div class="hero">${img('hero.webp')}</div>
     <div class="searchwrap">${searchBox('', false)}</div>${chipsHtml(true)}
     <div class="tiles">
-      ${tile('#/hiku', 'tile-hiku.webp', '事例を引く', '言葉・工程・部位から、過去の似た事例を探す')}
-      ${tile('#/genba', 'tile-genba.webp', '現場一覧', '現場ごとに、建てた時とその後を並べて見る')}
+      ${tile('#/hiku', 'tile-hiku.webp', '事例を引く', '言葉・工程・部位から、過去の似た症例を探す')}
+      ${tile('#/genba', 'tile-genba.webp', '現場一覧', '現場ごとに、症例とその後の出来事を並べて見る')}
       ${tile('#/tasu', 'tile-tasu.webp', 'そう言えばを足す', '振り返る時に思い出した事を入れる')}
       ${tile('#/taisaku', 'tile-taisaku.webp', '対策の行き先', '決めた対策がマニュアルに入ったかを追う', true)}
     </div>
     <h2>${ic('home')}現場一覧<a class="more" href="#/genba">すべて見る ›</a></h2>
     <div class="list">${recent.map(bukkenRow).join('')}</div>
     <div class="stats">
-      <div class="stat"><b>${CARDS.length - after}</b><span>建てた時の事例</span></div>
-      <div class="stat"><b>${after}</b><span>その後（下書き）</span></div>
+      <div class="stat"><b>${CARDS.length - after}</b><span>症例</span></div>
+      <div class="stat"><b>${after}</b><span>現場の出来事</span></div>
       <div class="stat"><b>${Object.keys(BUKKEN).length}</b><span>現場</span></div></div>
     <div class="foot">現場カルテ v${APP_VERSION}・カード ${esc(D.version || D.built || '')} 版${D.demo ? '・<b>デモ（作りもののデータ）</b>' : ''}<br>${HAS_NAMES ? '<b>社内のみ</b>：現場名（お客様の名前）を表示しています。画面を外に出さないでください' : '現場名は入っていません（記号で表示）'}</div>`;
 }
@@ -152,14 +161,18 @@ function hiku(){
     const gb = Object.keys(NAMES).filter(k => qq.length >= 2 && (NAMES[k].replace(/[ 　]/g, '').includes(qq) || k === qq)).sort().reverse();
     if (gb.length) res += `<h2>${ic('home')}現場<small>名前が合う現場</small></h2><div class="list">${gb.map(bukkenRow).join('')}</div>`;
     const picked = ['工程','部位','症状'].flatMap(k => [...t[k]]);
-    res += `<h2>${ic('book')}事例<small>${out.length}件・言葉に近い順</small></h2>
+    res += `<h2>${ic('book')}症例<small>${out.length}件・言葉に近い順</small></h2>
       <p class="lead">拾った札：${picked.length ? picked.map(x => `<span class="tag hit">${esc(x)}</span>`).join(' ') : 'なし（言葉をそのまま探しました）'}</p>
       <div class="list">${out.slice(0,20).map(r => caseRow(r.c, r.hit)).join('') || emptyBox(gb.length ? 'この言葉に当たる事例はありません。上の現場を開いてください。' : '当たる事例がありません。言葉を変えてみてください。')}</div>
       ${out.length > 20 ? `<p class="lead" style="margin-top:12px">上位20件を表示しています（ほか ${out.length - 20}件）</p>` : ''}`;
   }
   const f = (k, l) => `<button class="chip${lastF === k ? ' on' : ''}" data-f="${k}">${l}</button>`;
+  // 「その後」で絞るボタンは、引渡しの後の症例がある時だけ出す（定期点検の記録は出来事なので、引く対象に入らない）
+  const afterCase = CARDS.some(c => isCase(c) && isAfter(c));
+  if (!afterCase && lastF === 'after') lastF = 'all';
   return `${searchBox(q)}
-    <div class="chips">${f('all','すべて')}${f('new','建てた時')}${f('after','その後')}${kiList().length ? `<select class="chip" id="kiSel" aria-label="期で絞る"><option value="">期：すべて</option>${kiList().map(x => `<option value="${x}"${String(x) === String(lastKi) ? ' selected' : ''}>${x}期</option>`).join('')}</select>` : ''}</div>
+    <p class="lead" style="margin:8px 0 0">引けるのは症例（ほかの現場でも使える学び）だけです。現場ごとの出来事は、現場一覧から見られます。</p>
+    <div class="chips">${afterCase ? f('all','すべて') + f('new','建てた時') + f('after','その後') : ''}${kiList().length ? `<select class="chip" id="kiSel" aria-label="期で絞る"><option value="">期：すべて</option>${kiList().map(x => `<option value="${x}"${String(x) === String(lastKi) ? ' selected' : ''}>${x}期</option>`).join('')}</select>` : ''}</div>
     ${q ? res : `<h2>よく引く言葉</h2>${chipsHtml()}<h2>症状の札から</h2><div class="chips">${LISTS['症状'].map(w => `<button class="chip" data-q="${esc(w)}">${esc(w)}</button>`).join('')}</div>`}`;
 }
 /** 現場一覧のくくり方：'kai'＝振り返り会の年、'ki'＝期（パックの物件に「期」がある時だけ選べる） */
@@ -172,27 +185,27 @@ function genbaList(){
   const ks = all.slice().sort(order);
   const head = g => mode === 'ki' ? (g === 'x' ? '期が分からない現場' : g + '期') : (g === 'A' ? '点検の記録だけの現場（振り返り会の記録なし）' : '20' + g + '年の振り返り会');
   const b = (k, l) => `<button class="chip${mode === k ? ' on' : ''}" data-g="${k}">${l}</button>`;
-  let y = null, h = `<p class="lead">現場を選ぶと、建てた時の振り返りと、その後の点検の記録が並びます。全 ${ks.length} 件。</p>
+  let y = null, h = `<p class="lead">現場を選ぶと、その後の出来事（点検の記録など）と、振り返りの症例が並びます。全 ${ks.length} 件。</p>
     ${hasKi ? `<div class="chips" style="margin:0 0 4px">${b('kai','振り返り会の年でくくる')}${b('ki','期でくくる')}</div>` : ''}`;
   ks.forEach((k, i) => { if (grp(k) !== y) { y = grp(k); h += `<div class="year">${head(y)}<small>　${ks.filter(x => grp(x) === y).length} 件</small></div><div class="list">`; }
     h += bukkenRow(k); if (i === ks.length - 1 || grp(ks[i+1]) !== y) h += '</div>'; });
   return h;
 }
 function genba(k){
-  const cs = CARDS.filter(c => c['物件'] === k), a = cs.filter(isAfter), n = cs.filter(c => !isAfter(c));
-  const link = a.filter(c => (c['関連']||[]).some(r => byId[r] && !isAfter(byId[r])));
+  const cs = CARDS.filter(c => c['物件'] === k), a = cs.filter(isEvent), n = cs.filter(isCase);
+  const link = a.filter(c => (c['関連']||[]).some(r => byId[r] && isCase(byId[r])));
   return `<div class="card detail"><div class="g-row" style="box-shadow:none;padding:0;background:none"><div class="thumb">${img(kindImg(k))}</div>
         <div><h3 style="margin:0">${esc(gname(k))}</h3><div class="s" style="font-size:12px;color:var(--muted)">${kiPill(k)}${NAMES[k] ? `<span class="kigo">${esc(k)}</span>　` : ''}${esc(bukkenLabel(k))}</div></div></div>
-      <div class="stats"><div class="stat"><b>${n.length}</b><span>建てた時</span></div><div class="stat"><b>${a.length}</b><span>その後</span></div><div class="stat"><b>${link.length}</b><span>つながり</span></div></div></div>
-    ${link.length ? `<h2>建てた時 → その後<small>同じ現場で部位が近い物</small></h2><div class="list">${link.map(c => {
-        const r = c['関連'].map(x => byId[x]).find(x => x && !isAfter(x));
+      <div class="stats"><div class="stat"><b>${n.length}</b><span>症例</span></div><div class="stat"><b>${a.length}</b><span>出来事</span></div><div class="stat"><b>${link.length}</b><span>つながり</span></div></div></div>
+    ${link.length ? `<h2>症例 → その後の出来事<small>同じ現場で部位が近い物</small></h2><div class="list">${link.map(c => {
+        const r = c['関連'].map(x => byId[x]).find(x => x && isCase(x));
         return `<div class="card"><div class="pills" style="margin:0">${pillScene(r)}</div><a href="#/card/${r.id}"><div class="t" style="font-weight:700;margin-top:4px">${esc(r['題'])}</div></a>
-          <div class="pills">${pillScene(c)}</div><a href="#/card/${c.id}"><div class="t" style="font-weight:700;margin-top:4px">${esc(c['題'])}</div></a>
-          <div class="info" style="margin-top:10px">同じ出来事かは未確認（Claude の見立て）</div></div>`; }).join('')}</div>` : ''}
-    <h2>${ic('sprout')}その後<small>定期点検の記録から・下書き</small></h2>
-    ${a.length ? `<div class="line after">${a.map(c => caseRow(c)).join('')}</div>` : '<div class="info">この現場の点検の記録は、まだカードにしていません。</div>'}
-    <h2>${ic('hammer')}建てた時<small>振り返り会の記録から</small></h2>
-    ${n.length ? `<div class="line new">${n.map(c => caseRow(c)).join('')}</div>` : '<div class="info">この現場は、振り返り会の記録がカードになっていません。</div>'}
+          <div class="pills">${pillKind(c)}${pillScene(c)}</div><a href="#/card/${c.id}"><div class="t" style="font-weight:700;margin-top:4px">${esc(c['題'])}</div></a>
+          <div class="info" style="margin-top:10px">同じ事が元かは未確認（Claude の見立て）</div></div>`; }).join('')}</div>` : ''}
+    <h2>${ic('pin')}その後の出来事<small>定期点検の記録から・症例ではありません</small></h2>
+    ${a.length ? `<div class="line after">${a.map(c => caseRow(c)).join('')}</div>` : '<div class="info">この現場の出来事は、まだ入っていません。</div>'}
+    <h2>${ic('book')}症例<small>振り返り会の記録から</small></h2>
+    ${n.length ? `<div class="line new">${n.map(c => caseRow(c)).join('')}</div>` : '<div class="info">この現場は、振り返り会の記録が症例になっていません。</div>'}
     <a class="more" href="#/tasu/${encodeURIComponent(k)}">＋ この現場に「そう言えば」を足す</a>`;
 }
 function card(id){
@@ -200,22 +213,24 @@ function card(id){
   const sec = (icon, k, v) => none(v) ? '' : `<div class="sec"><div class="k">${icon ? ic(icon) : ''}${k}</div><div class="v">${esc(v)}</div></div>`;
   const src = c['出典'] || {}, cost = c['費用'] || {};
   const rel = (c['関連']||[]).map(x => byId[x]).filter(Boolean);
+  const ev = isEvent(c);
   return `<div class="card detail">
       <a class="hd" href="#/genba/${encodeURIComponent(c['物件'])}" style="display:flex;align-items:center;gap:8px;color:var(--heading);font-weight:700">${ic('home')}<span style="flex:1">${esc(gname(c['物件']))}</span><span style="font-size:11.5px;color:var(--muted);font-weight:400">${esc(c.id)}</span></a>
-      <div class="pills">${pillScene(c)}${pillCheck(c)}</div>
-      <h3>${esc(c['題'])}</h3><div style="font-size:12px;color:var(--muted)">${esc(c['事例の種類'])}・${esc(bukkenLabel(c['物件']))}</div>
+      <div class="pills">${pillKind(c)}${pillScene(c)}${pillCheck(c)}</div>
+      <h3>${esc(c['題'])}</h3><div style="font-size:12px;color:var(--muted)">${ev ? 'この現場の出来事（症例ではありません）' : esc(c['事例の種類'])}・${esc(bukkenLabel(c['物件']))}</div>
       <div class="rows">
-        ${rw('', 'cause', '何が要因で', c['原因'], '記録なし')}
         ${rw('', 'note', 'どうなった', c['状況'] || c['題'], '記録なし')}
-        ${rw('next', 'bulb', 'どうした方が良かった', c['次からの手'], '記録なし')}</div>
-      ${none(c['次からの手']) ? `<a class="more" href="#/tasu/${encodeURIComponent(c['物件'])}/${encodeURIComponent(c.id)}">＋ 「どうした方が良かった」を足す</a>` : ''}
-      ${sec('wrench', '対処', c['対処'])}${sec('check', '結果', c['結果'])}
+        ${rw('', 'cause', '何が要因で', c['原因'], '記録なし')}
+        ${ev ? rw('', 'wrench', 'どう直した', c['対処'], '記録なし') : ''}
+        ${!ev || !none(c['次からの手']) ? rw('next', 'bulb', 'どうした方が良かった', c['次からの手'], '記録なし') : ''}</div>
+      ${none(c['次からの手']) ? `<a class="more" href="#/tasu/${encodeURIComponent(c['物件'])}/${encodeURIComponent(c.id)}">＋ 「どうした方が良かった」を足す${ev ? '（症例の下書きになります）' : ''}</a>` : ''}
+      ${ev ? '' : sec('wrench', '対処', c['対処'])}${sec('check', '結果', c['結果'])}
       ${cost['金額'] ? sec('', '費用', Number(cost['金額']).toLocaleString() + '円' + (cost['メモ'] ? '（' + cost['メモ'] + '）' : '')) : ''}
       ${sec('', 'マニュアル反映', c['マニュアル反映'])}
-      <div class="sec"><div class="k">${ic('tag')}札<small style="font-weight:400">（押すと、同じ札の事例を引きます）</small></div><div class="chips" style="margin-top:6px">${[...(c['工程']||[]), ...(c['部位']||[]), ...(c['症状']||[])].map(x => `<button class="chip" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
+      <div class="sec"><div class="k">${ic('tag')}札<small style="font-weight:400">（押すと、同じ札の症例を引きます）</small></div><div class="chips" style="margin-top:6px">${[...(c['工程']||[]), ...(c['部位']||[]), ...(c['症状']||[])].map(x => `<button class="chip" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
       ${c['Claudeの補足'] ? `<div class="note"><b>Claude の補足（推測を含む）</b><br>${esc(c['Claudeの補足'])}</div>` : ''}
       <div class="info">出典：${esc(Object.values(src).filter(Boolean).join('・'))}<br>確かさ：${esc(c['確かさ'])}　／　${esc(c['確認'])}<br>${esc(c['作成'])}</div></div>
-    ${rel.length ? `<h2>関連する事例</h2><div class="list">${rel.map(x => caseRow(x)).join('')}</div>` : ''}
+    ${rel.length ? `<h2>関連する症例・出来事</h2><div class="list">${rel.map(x => caseRow(x)).join('')}</div>` : ''}
     <a class="more" href="#/genba/${encodeURIComponent(c['物件'])}">この現場のカルテを見る ›</a>`;
 }
 const SCENES = ['建てた時','引渡しの後','1年点検','2年点検','リフォーム・修理'];
@@ -233,7 +248,7 @@ function tasu(k, cid){
   const opts = tasuOpts(ki0, k);
   const sel = base && isAfter(base) ? (base['場面'].includes('2年') ? '2年点検' : '1年点検') : '建てた時';
   return `<div class="tasu-head"><p>振り返っていて「そう言えばこんな事もあった」と思い出した事を、あとから足して残します。その時に気付いた事は、現場ナビに入れてください。</p>${img('note.webp')}</div>
-    ${base ? `<div class="info">次のカードに足します：<b>${esc(base.id)}</b> ${esc(base['題'])}</div>` : ''}
+    ${base ? `<div class="info">${isEvent(base) ? 'この出来事から、症例の下書きを作ります（人が確かめてから症例になります）' : '次のカードに足します'}：<b>${esc(base.id)}</b> ${esc(base['題'])}</div>` : ''}
     <label class="f">${ic('pin')}現場を選ぶ<span class="must">必須</span></label>${kis.length ? `<div class="chips" id="f-ki" style="margin:0 0 8px">${[...kis.map(x => [String(x), x + '期']), ['x', '期が不明'], ['', 'すべて']].map(([v, l]) => `<button type="button" class="chip${v === ki0 ? ' on' : ''}" data-tk="${v}">${l}</button>`).join('')}</div>` : ''}<select class="inp" id="f-b">${opts}</select>
     <label class="f">${ic('note')}何があった<span class="must">必須</span><small>一つの出来事だけ</small></label><textarea class="inp" id="f-t" placeholder="例：2階の建具が冬になると閉まりにくくなった">${base ? esc(base['題']) : ''}</textarea>
     <label class="f">${ic('cal')}いつの事か<span class="must">必須</span></label><div class="seg" id="f-s">${SCENES.map(s => `<button type="button" data-s="${s}" class="${s === sel ? 'on' : ''}">${s}</button>`).join('')}</div>
@@ -248,7 +263,7 @@ function tasu(k, cid){
 }
 function taisaku(){
   return `<div class="emptybox">${img('tile-taisaku.webp')}<b style="font-size:16px;color:var(--heading)">対策の行き先（準備中）</b><br>振り返り会で決めた対策が、マニュアル・チェックリスト・スキル・見積の単価に入ったかを一覧にする画面です。まだ作っていません。</div>
-    <div class="info">今の手がかり：事例カードの「マニュアル反映」の欄に書いてある物は ${CARDS.filter(c => !none(c['マニュアル反映'])).length} 枚、「どうした方が良かった」が書いてある物は ${CARDS.filter(c => !none(c['次からの手'])).length} 枚です。</div>`;
+    <div class="info">今の手がかり：症例の「マニュアル反映」の欄に書いてある物は ${CARDS.filter(c => isCase(c) && !none(c['マニュアル反映'])).length} 枚、「どうした方が良かった」が書いてある物は ${CARDS.filter(c => isCase(c) && !none(c['次からの手'])).length} 枚です。</div>`;
 }
 
 // ---- 道案内 ----
@@ -260,14 +275,14 @@ function renderApp(){
   if (tab === 'home') h = home();
   else if (tab === 'hiku') h = hiku();
   else if (tab === 'genba') { if (p[1]) { h = genba(p[1]); title = gname(p[1]); } else h = genbaList(); }
-  else if (tab === 'card') h = card(p[1]);
+  else if (tab === 'card') { h = card(p[1]); if (byId[p[1]] && isEvent(byId[p[1]])) title = '現場の出来事'; }
   else if (tab === 'tasu') h = tasu(p[1], p[2]);
   else if (tab === 'taisaku') h = taisaku();
   else if (tab === 'settei') h = settei();
   else if (tab === 'oshirase') h = oshirase();
   document.body.classList.toggle('home', tab === 'home');
   $('#app').innerHTML = h; $('#title').textContent = title;
-  const cur = tab === 'card' ? 'hiku' : tab;
+  const cur = tab === 'card' ? (byId[p[1]] && isEvent(byId[p[1]]) ? 'genba' : 'hiku') : tab;
   $('#tabs').innerHTML = TABS.map(([k, href, l, i]) => `<a href="${href}" data-tab="${k}" class="${k === cur ? 'on' : ''}"><svg viewBox="0 0 24 24">${P[i]}</svg>${l}</a>`).join('');
   window.scrollTo(0, 0);
 }
@@ -375,7 +390,7 @@ function settei(){
   const has = !!D;
   return `<h2>${ic('book')}カルテパック</h2>
     <div class="card">${has ? `<div>版：<b>${esc(D.version || D.built || '不明')}</b>${D.demo ? '　<span class="pill wait">デモ</span>' : ''}</div>
-        <div class="lead" style="margin:4px 0 12px">カード ${CARDS.length} 枚・現場 ${Object.keys(BUKKEN).length}・現場名 ${HAS_NAMES ? 'あり（社内のみ）' : 'なし'}</div>` : '<div class="lead">まだ入っていません。</div>'}
+        <div class="lead" style="margin:4px 0 12px">症例 ${CARDS.filter(isCase).length} 枚・出来事 ${CARDS.filter(isEvent).length} 件・現場 ${Object.keys(BUKKEN).length}・現場名 ${HAS_NAMES ? 'あり（社内のみ）' : 'なし'}</div>` : '<div class="lead">まだ入っていません。</div>'}
       <button class="btn green" id="imp">${ic('down')}${has ? '新しいパックを取り込む' : 'ファイルから取り込む'}</button></div>
     <h2>${ic('plus')}この端末で足した物<small>${TASU.length} 件</small></h2>
     <div class="card">${TASU.length ? `<div class="list" style="gap:6px;margin-bottom:12px">${TASU.slice().reverse().slice(0, 30).map(x => `<div class="rw"><span class="k">${esc(x['物件'])}　${esc(x['場面'] || '')}</span><div class="v">${esc(x['題'])}</div><button class="chip" data-del="${esc(x.uid)}" style="margin-top:6px">消す</button></div>`).join('')}</div>
