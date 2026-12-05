@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f7f5ef">
+<meta name="theme-color" content="#f4f7f7">
 <script>
 // 表示の色（端末と同じ／ライト／ダーク）。画面が出る前に決めて、白→黒のちらつきを防ぐ
 try { var t = localStorage.getItem("gk-theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch (e) {}
@@ -14,7 +14,7 @@ try { var t = localStorage.getItem("gk-theme"); if (t === "light" || t === "dark
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="96x96" href="icon-96.png?v=1">
 <link rel="apple-touch-icon" href="icon-180.png?v=1">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <div class="top"><div class="top-in">
@@ -25,7 +25,7 @@ try { var t = localStorage.getItem("gk-theme"); if (t === "light" || t === "dark
 <main class="app" id="app"></main>
 <nav class="tab"><div class="tab-in" id="tabs"></div></nav>
 <input type="file" id="packFile" accept=".json,application/json" hidden>
-<script src="demo.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="demo.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

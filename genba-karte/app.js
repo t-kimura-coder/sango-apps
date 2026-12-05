@@ -1,9 +1,10 @@
 // 現場カルテ（genba-karte）。過去の現場の事例を、言葉から引く・現場ごとに並べる・振り返る時に足す。
 // 社内データ（事例カード・現場名・札・言い換え）はここに書かない。カルテパックの JSON を取り込む。作りは 設計メモ.md
-const APP_VERSION = 5;
+const APP_VERSION = 6;
 // お知らせ。機能追加・不具合修正のたびに、先頭へ {date, type: "feature"|"fix", text} を追記する（現場ナビと同じ形）
 // （自動では増えないので、書き忘れるとお知らせが古いまま残る）
 const ANNOUNCEMENTS = [
+  { date: "2026-12-05", type: "feature", text: "色を白と青緑に変えました。地を白くして、文字を読みやすくしました。ダークモードも同じ色味にそろえました" },
   { date: "2026-12-04", type: "feature", text: "「症例」と「現場の出来事」を分けました。事例を引くと出るのは症例（ほかの現場でも使える学び）だけです。定期点検の記録は、現場のカルテの「その後」に「出来事」の印を付けて並びます。出来事に「どうした方が良かった」を足すと、症例の下書きになります" },
   { date: "2026-11-18", type: "feature", text: "「そう言えばを足す」で、現場を期で絞って選べるようにしました。最初は一番新しい期の現場だけが並びます（期の入ったカルテパックを取り込んだ時）" },
   { date: "2026-11-18", type: "feature", text: "ダークモードを足しました。設定の「表示の色」で、端末と同じ・ライト・ダークを選べます" },
@@ -326,7 +327,7 @@ function applyTheme(t){
   const el = document.documentElement;
   if (t === 'light' || t === 'dark') el.setAttribute('data-theme', t); else el.removeAttribute('data-theme');
   const dark = t === 'dark' || (t !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', dark ? '#1c2320' : '#f7f5ef');
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', dark ? '#1a2324' : '#f4f7f7');
 }
 function setTheme(t){ try { if (t === 'auto') localStorage.removeItem('gk-theme'); else localStorage.setItem('gk-theme', t); } catch (e) {} applyTheme(t); render(); }
 const themeSec = () => `<h2>表示の色</h2><div class="card"><div class="seg">${[['auto','端末と同じ'],['light','ライト'],['dark','ダーク']].map(([k, l]) => `<button type="button" data-theme-set="${k}" class="${getTheme() === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;

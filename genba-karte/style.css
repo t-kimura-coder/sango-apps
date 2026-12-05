@@ -1,8 +1,8 @@
-/* 現場カルテ（genba-karte）の見た目。色と書体は現場ナビに合わせている */
+/* 現場カルテ（genba-karte）の見た目。書体と形は現場ナビに合わせ、色は案B（白と青緑、2026-12-05 決定） */
 :root{
-  --bg:#f7f5ef; --surface:#fffdf8; --surface-sub:#f1eee6; --text:#1d2b26; --heading:#123f33;
-  --sub:#5b6660; --muted:#6b736c; --border:#e8e3d8; --primary:#0e5a45; --primary-dark:#0a4636;
-  --primary-soft:#e3efe6; --bar:#0e5a45; --on-primary:#fff; --field:#fff; --wood:#c9944f; --wood-soft:#f7ecd9; --wood-text:#7a4e17; --leaf-soft:#e2f0d9; --leaf-text:#2f6b2a;
+  --bg:#f4f7f7; --surface:#ffffff; --surface-sub:#eaf1f1; --text:#1c2b2c; --heading:#0f3d3e;
+  --sub:#526667; --muted:#6a7b7c; --border:#dbe5e5; --primary:#0f7b78; --primary-dark:#0b615f;
+  --primary-soft:#dff1ef; --bar:#0f4f4e; --on-primary:#fff; --field:#fff; --wood:#c08a3e; --wood-soft:#f8f0e0; --wood-text:#7a4e17; --leaf-soft:#e1f2e6; --leaf-text:#2a6b3a;
   --warn-soft:#fbefd5; --warn-text:#7a4f0a; --ok-soft:#e3f2e6; --ok-text:#25613a;
   --shadow:0 1px 2px rgba(30,40,30,.05),0 6px 18px rgba(30,40,30,.07);
   --r-sm:12px; --r-md:18px; --r-lg:24px; --tab-h:68px; --top-h:60px;
@@ -39,9 +39,9 @@ body.home .top{display:none}
 .brand b{display:block;font-size:24px;color:var(--heading);letter-spacing:.04em;line-height:1.25}
 .brand span{font-size:12.5px;color:var(--sub)}
 .brand .badge-try{margin-left:auto;background:var(--primary-soft);color:var(--primary);font-weight:700}
-.hero{margin:0 -16px;height:210px;overflow:hidden;position:relative;background:linear-gradient(#eef4e6,#f7f5ef)}
+.hero{margin:0 -16px;height:210px;overflow:hidden;position:relative;background:linear-gradient(#e8f2f0,#f4f7f7)}
 .hero img{width:100%;height:100%;object-fit:cover;object-position:center 62%;display:block}
-.hero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(rgba(247,245,239,0),var(--bg))}
+.hero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(rgba(244,247,247,0),var(--bg))}
 .searchwrap{margin-top:-22px;position:relative}
 
 h2{font-size:18px;color:var(--heading);margin:24px 0 10px;display:flex;align-items:center;gap:8px}
@@ -155,19 +155,19 @@ pre.out{background:#1d2b26;color:#e6f0eb;border-radius:var(--r-sm);padding:12px;
 .annCount{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--wood);color:#fff;font-size:11px;line-height:18px;text-align:center}
 /* ダークモード：端末がダークで、ライトに固定していない時 */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]){--bg:#1c2320; --surface:#27302b; --surface-sub:#313b35; --text:#edf2ee; --heading:#dcefe4; --sub:#bcc7bf; --muted:#98a49b; --border:#44504a; --primary:#55b98f; --primary-dark:#3f9b76; --primary-soft:#26413a; --wood:#b98a4f; --wood-soft:#403425; --wood-text:#f0cf9c; --leaf-soft:#2a4030; --leaf-text:#a9dba0; --warn-soft:#44371c; --warn-text:#f5cf7c; --ok-soft:#233d2c; --ok-text:#9fe0b2; --shadow:0 1px 3px rgba(0,0,0,.35); --bar:#173d31; --on-primary:#10241b; --field:#1f2723; color-scheme:dark;}
+  :root:not([data-theme="light"]){--bg:#1a2324; --surface:#253031; --surface-sub:#2f3b3c; --text:#edf2ee; --heading:#d8eeee; --sub:#bcc7bf; --muted:#98a49b; --border:#425152; --primary:#4fb8b0; --primary-dark:#3a9a93; --primary-soft:#22403f; --wood:#b98a4f; --wood-soft:#403425; --wood-text:#f0cf9c; --leaf-soft:#2a4030; --leaf-text:#a9dba0; --warn-soft:#44371c; --warn-text:#f5cf7c; --ok-soft:#233d2c; --ok-text:#9fe0b2; --shadow:0 1px 3px rgba(0,0,0,.35); --bar:#143d3c; --on-primary:#0e2423; --field:#1d2627; color-scheme:dark;}
   :root:not([data-theme="light"]) .hero{margin:0;border-radius:var(--r-lg);background:linear-gradient(#dfe9d6,#efe9da)}
   :root:not([data-theme="light"]) .hero:after{display:none}
   :root:not([data-theme="light"]) .searchwrap{margin-top:12px}
   :root:not([data-theme="light"]) .welcomeCard{margin-top:12px !important}
-  :root:not([data-theme="light"]) .toast{background:#edf2ee;color:#1c2320}
-  :root:not([data-theme="light"]) pre.out{background:#121815}
+  :root:not([data-theme="light"]) .toast{background:#edf2ee;color:#1a2324}
+  :root:not([data-theme="light"]) pre.out{background:#111819}
 }
 /* ダークモード：設定でダークに固定した時 */
-:root[data-theme="dark"]{--bg:#1c2320; --surface:#27302b; --surface-sub:#313b35; --text:#edf2ee; --heading:#dcefe4; --sub:#bcc7bf; --muted:#98a49b; --border:#44504a; --primary:#55b98f; --primary-dark:#3f9b76; --primary-soft:#26413a; --wood:#b98a4f; --wood-soft:#403425; --wood-text:#f0cf9c; --leaf-soft:#2a4030; --leaf-text:#a9dba0; --warn-soft:#44371c; --warn-text:#f5cf7c; --ok-soft:#233d2c; --ok-text:#9fe0b2; --shadow:0 1px 3px rgba(0,0,0,.35); --bar:#173d31; --on-primary:#10241b; --field:#1f2723; color-scheme:dark;}
+:root[data-theme="dark"]{--bg:#1a2324; --surface:#253031; --surface-sub:#2f3b3c; --text:#edf2ee; --heading:#d8eeee; --sub:#bcc7bf; --muted:#98a49b; --border:#425152; --primary:#4fb8b0; --primary-dark:#3a9a93; --primary-soft:#22403f; --wood:#b98a4f; --wood-soft:#403425; --wood-text:#f0cf9c; --leaf-soft:#2a4030; --leaf-text:#a9dba0; --warn-soft:#44371c; --warn-text:#f5cf7c; --ok-soft:#233d2c; --ok-text:#9fe0b2; --shadow:0 1px 3px rgba(0,0,0,.35); --bar:#143d3c; --on-primary:#0e2423; --field:#1d2627; color-scheme:dark;}
 :root[data-theme="dark"] .hero{margin:0;border-radius:var(--r-lg);background:linear-gradient(#dfe9d6,#efe9da)}
 :root[data-theme="dark"] .hero:after{display:none}
 :root[data-theme="dark"] .searchwrap{margin-top:12px}
 :root[data-theme="dark"] .welcomeCard{margin-top:12px !important}
-:root[data-theme="dark"] .toast{background:#edf2ee;color:#1c2320}
-:root[data-theme="dark"] pre.out{background:#121815}
+:root[data-theme="dark"] .toast{background:#edf2ee;color:#1a2324}
+:root[data-theme="dark"] pre.out{background:#111819}

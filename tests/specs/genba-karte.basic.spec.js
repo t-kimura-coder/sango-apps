@@ -204,21 +204,21 @@ test("お知らせ：ベルの印、機能と修正のタブ、開くと既読�
 test("表示の色：ダークを選ぶと暗くなり、開き直しても残る。端末と同じに戻せる", async ({ page }) => {
   await page.goto(URL + "?demo=1#/settei");
   const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(await bg()).toBe("rgb(247, 245, 239)");
+  expect(await bg()).toBe("rgb(244, 247, 247)");
   await page.locator('[data-theme-set="dark"]').click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  expect(await bg()).toBe("rgb(28, 35, 32)");
+  expect(await bg()).toBe("rgb(26, 35, 36)");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator('[data-theme-set="dark"]')).toHaveClass(/on/);
   await page.locator('[data-theme-set="auto"]').click();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
-  expect(await bg()).toBe("rgb(247, 245, 239)");
+  expect(await bg()).toBe("rgb(244, 247, 247)");
   // 端末がダークの時は、何も選ばなくても暗くなる。ライトを選ぶと明るいまま
   await page.emulateMedia({ colorScheme: "dark" });
-  expect(await bg()).toBe("rgb(28, 35, 32)");
+  expect(await bg()).toBe("rgb(26, 35, 36)");
   await page.locator('[data-theme-set="light"]').click();
-  expect(await bg()).toBe("rgb(247, 245, 239)");
+  expect(await bg()).toBe("rgb(244, 247, 247)");
 });
 
 test("設定とお知らせの絵が現場ナビと同じ・お知らせが新しい順", () => {
