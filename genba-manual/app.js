@@ -1,7 +1,7 @@
 "use strict";
 
 // index.htmlのapp.js/style.css読み込み時の?v=番号と合わせて手動更新する
-const APP_VERSION = 144;
+const APP_VERSION = 145;
 
 // Boxのアップロード用メールアドレス（アップロード専用なので公開されても問題ない、と判断済み）。
 // 決まったらここに書く。空のあいだは設定画面で入力したアドレスを使う
@@ -10,6 +10,7 @@ const BOX_UPLOAD_EMAIL = "____________.3hytytn6hfzb6y1u@u.box.com"; // Box「7.�
 // お知らせ。機能追加・不具合修正のたびに、先頭へ {date, type: "feature"|"fix", text} を追記する
 // （自動では増えないので、書き忘れるとお知らせが古いまま残る）
 const ANNOUNCEMENTS = [
+  { date: "2026-12-06", type: "feature", text: "手引書の項目の図を、元の図面（CAD）から作った線の図にしました。拡大しても字や線がぼやけません。項目の図を押すと、その図だけが大きく開き、指で広げて拡大できます。上の「ページのどこか見る」で、ページ全体のどこの図かに色が付きます。新しい手引書（約26MB・Wi-Fiで）を受け取ると使えます" },
   { date: "2026-12-06", type: "fix", text: "手引書の「項目ごと」のバグチェックの直し：「ページ全体」で左右に払って隣のページへ行くと「項目ごと」に戻り、続けて払えなかった、検索で同じページの2つ目以降の行を押しても最初の項目へ送られていた、項目の図を押した時に拡大したままだと色の場所が画面の外になることがあった、ダークモードで図のそばの小さな字が読みにくかった、横向きで拡大ボタンが浮く・切り替えボタンが画面の端にかかっていた。前の版のアプリで新しい手引書を受け取っていた時は、受け取り直しの案内が出ます" },
   { date: "2026-12-06", type: "feature", text: "標準施工手引書を「項目ごと」で読めるようにしました。ページを開くと、項目（A・B…）ごとに、見出し・その項目の図（色つき）・手引書の文（そのまま）がスマホの字の大きさで並びます。上の「ページ全体」を押すと、今までどおり図面1枚で見られます。項目の図を押すと、ページ全体のどこの図かに色が付きます。検索から開いた時は、その言葉がある項目のところまで送ります。章の一覧に章の絵を付けました。新しい手引書（約24MB・Wi-Fiで）を受け取ると使えます" },
   { date: "2026-11-28", type: "fix", text: "標準施工手引書まわりの細かい所を直しました：マニュアルを受け取り直すたびに、変わっていない手引書（約18MB）まで受け取り直していた、手引書を削除するとホームの「やること」に受け取りの案内が出続けた、まだ手引書が無い時の「やること」の文が分かりにくかった、一覧の「手引書の中を探す」欄が右に少しはみ出していた、一覧を見ている間に同期が走ると一覧が描き直されて位置がずれることがあった" },
@@ -6482,7 +6483,7 @@ function manualUpdateAvailable() {
 // 合言葉でマニュアルを受け取る（GAS が会社の Google ドライブから分けて渡す。約30MB なので Wi-Fi で）
 async function receiveManualViaGas() {
   if (!gasOn()) return toast("先に「上司とのやりとり」に合言葉を入れてください");
-  if (!confirm("マニュアル（約30MB）を受け取ります。Wi-Fi のある所で行ってください。1〜2分かかります。続けて標準施工手引書（約24MB）も受け取ります（まだ配られていない時は飛ばします）。")) return;
+  if (!confirm("マニュアル（約30MB）を受け取ります。Wi-Fi のある所で行ってください。1〜2分かかります。続けて標準施工手引書（約26MB）も受け取ります（まだ配られていない時は飛ばします）。")) return;
   const ok = await importManualPack(async () => {
     setProcessing(true, "マニュアルを受け取っています...");
     const info = await gasCall({ action: "manualInfo" }, 60000);
@@ -6656,7 +6657,7 @@ async function receiveTebikiViaGas(auto = false) {
     if (!auto) toast("先に「上司とのやりとり」に合言葉を入れてください");
     return false;
   }
-  if (!auto && !confirm("標準施工手引書（約24MB）を受け取ります。Wi-Fi のある所で行ってください。1分ほどかかります。")) return false;
+  if (!auto && !confirm("標準施工手引書（約26MB）を受け取ります。Wi-Fi のある所で行ってください。1分ほどかかります。")) return false;
   const tourShown = !$("tour").hidden;
   $("tour").hidden = true;
   setProcessing(true, "標準施工手引書を確かめています...");
@@ -6672,7 +6673,7 @@ async function receiveTebikiViaGas(auto = false) {
       if (!auto) toast("標準施工手引書は、まだ配られていません");
       return false;
     }
-    // マニュアルの後に続けて受け取る時、手引書が変わっていなければ受け取り直さない（約24MB を無駄にしない）
+    // マニュアルの後に続けて受け取る時、手引書が変わっていなければ受け取り直さない（約26MB を無駄にしない）
     if (auto && tebikiMeta && info.updated && localStorage.getItem(TEBIKI_GOT_KEY) === info.updated && !tebikiNeedsReimport()) return false;
     const parts = [];
     for (let i = 0; i < info.chunks; i++) {
@@ -6791,7 +6792,7 @@ function renderTebikiSettings() {
   $("tebikiInfo").textContent = tebikiMeta
     ? `${tebikiMeta.title}（${tebikiMeta.version}版・${tebikiMeta.pages.length}枚）\n取り込み日：${fmtDate(toDateKey(new Date(tebikiMeta.importedAt)))}`
     : "まだ受け取っていません";
-  $("receiveTebikiBtn").textContent = tebikiMeta ? "手引書の新しい版を受け取る（約24MB・Wi-Fiで）" : "手引書を受け取る（約24MB・Wi-Fiで）";
+  $("receiveTebikiBtn").textContent = tebikiMeta ? "手引書の新しい版を受け取る（約26MB・Wi-Fiで）" : "手引書を受け取る（約26MB・Wi-Fiで）";
   $("receiveTebikiBtn").className = `btn ${gasOn() ? "btnPrimary" : "btnSecondary"}`;
   $("deleteTebikiBtn").hidden = !tebikiMeta;
 }
@@ -6946,6 +6947,7 @@ function openTebikiViewer(no, opts = {}) {
 }
 function closeTebikiViewer() {
   tbSeq++;
+  tbCloseFig();
   const f = tbFrom || { view: "manualView", y: 0 };
   tbFrom = null;
   showView(f.view);
@@ -7009,6 +7011,54 @@ function tbHitCard(pg, q, line) {
   }
   return -1;
 }
+/* 項目の図を押した時（v145）：その図だけを図面の画面に出して、拡大して見られるようにする（図は元の CAD から作った線＝SVG
+   なので、拡大してもぼやけない）。上の帯の「ページのどこか見る」で、ページ全体に戻してその図の場所に色を付ける。 */
+let tbItemFigs = {}; // 今のページのカードの図（鍵 → Blob）
+let tbFigOpen = null; // 開いている図 { box }
+let tbFigUrl = "";
+function tbOpenFig(f, title, blob) {
+  if (!blob) return tbShowWholeAt(f.box); // 図が無い（古い手引書）時は、今までどおりページ全体に印
+  tbFigOpen = { box: f.box };
+  tbFigBox = null;
+  tbScale = 1;
+  tbSetMode("whole");
+  $("tbModeWhole").classList.remove("on"); // 「ページ全体」ではない（図だけ）
+  if (tbFigUrl) URL.revokeObjectURL(tbFigUrl);
+  tbFigUrl = URL.createObjectURL(blob);
+  tbMarkBoxes([]);
+  $("tbImg").src = tbFigUrl;
+  $("tbFigTtl").textContent = `${title}（指で広げて拡大）`;
+  $("tbFigBar").hidden = false;
+  $("tbPaper").classList.add("figOpen");
+  $("tbPaper").style.width = $("tbStage").clientWidth + "px";
+  $("tbStage").scrollTo(0, 0);
+}
+// 図を閉じて、ページの図面に戻す（box があればその場所に印を付けて送る）
+function tbCloseFig() {
+  if (!tbFigOpen) return;
+  tbFigOpen = null;
+  $("tbFigBar").hidden = true;
+  $("tbPaper").classList.remove("figOpen");
+  if (tbUrl) $("tbImg").src = tbUrl;
+  if (tbFigUrl) {
+    const u = tbFigUrl;
+    setTimeout(() => URL.revokeObjectURL(u), 3000);
+  }
+  tbFigUrl = "";
+}
+function tbShowWholeAt(box) {
+  tbCloseFig();
+  tbScale = 1;
+  tbFigBox = box;
+  tbSetMode("whole");
+  tbMarkBoxes([box]);
+  const paper = $("tbPaper");
+  requestAnimationFrame(() => {
+    $("tbStage").scrollLeft = 0;
+    $("tbStage").scrollTop = Math.max(0, box[1] * paper.clientHeight - 40);
+  });
+}
+
 async function tbRenderItems(cur, hit, seq) {
   const box = $("tbItems");
   releaseUrls("tbItems");
@@ -7028,20 +7078,15 @@ async function tbRenderItems(cur, hit, seq) {
   box.scrollTop = 0;
   box.querySelectorAll(".tbFig").forEach((b) =>
     b.addEventListener("click", () => {
-      const f = cur.cards[+b.dataset.i].figs[+b.dataset.j];
-      tbScale = 1;
-      tbFigBox = f.box;
-      tbSetMode("whole");
-      tbMarkBoxes([f.box]);
-      const paper = $("tbPaper");
-      requestAnimationFrame(() => {
-        $("tbStage").scrollLeft = 0;
-        $("tbStage").scrollTop = Math.max(0, f.box[1] * paper.clientHeight - 40);
-      });
+      const c = cur.cards[+b.dataset.i];
+      const f = c.figs[+b.dataset.j];
+      tbOpenFig(f, c.t, tbItemFigs[f.k]);
     })
   );
+  tbItemFigs = {};
   const rec = await dbGet("tebikiPages", cur.no);
   if (seq !== tbSeq) return;
+  tbItemFigs = (rec && rec.figs) || {};
   const imgs = [...box.querySelectorAll("img[data-k]")];
   imgs.forEach((im) => {
     const bl = rec && rec.figs && rec.figs[im.dataset.k];
@@ -7119,6 +7164,7 @@ async function tbShowPage(no, opts = {}) {
   $("tbPaper").querySelectorAll(".tbBox").forEach((x) => x.remove());
   // 項目ごとが出せるページは項目ごと。言葉がどのカードにも当たらない時だけページ全体（色を付けて見せる）
   if (opts.step) tbLine = "";
+  tbCloseFig();
   tbFigBox = null;
   const hit = tbHitCard(cur, tbTerm, tbLine);
   const tk = normText(tbTerm || "");
@@ -7139,7 +7185,7 @@ async function tbShowPage(no, opts = {}) {
   const old = tbUrl;
   tbUrl = rec && rec.img ? URL.createObjectURL(rec.img) : "";
   const go = () => {
-    if (seq !== tbSeq) return;
+    if (seq !== tbSeq || tbFigOpen) return; // 図を開いている間（図の読み込みでも呼ばれる）は印を付けない
     if (tbFigBox) tbMarkBoxes([tbFigBox]);
     else if (tbTerm) tbMarkTerm(tbTerm);
   };
@@ -7155,10 +7201,13 @@ function initTebikiViewer() {
   $("tebikiListBackBtn").addEventListener("click", () => (tbListFrom === "dash" ? goDash() : goManual()));
   $("tbClose").addEventListener("click", closeTebikiViewer);
   $("tbModeItems").addEventListener("click", () => {
+    tbCloseFig();
     tbUserWhole = false;
     tbSetMode("items");
   });
+  $("tbFigPage").addEventListener("click", () => tbFigOpen && tbShowWholeAt(tbFigOpen.box));
   $("tbModeWhole").addEventListener("click", () => {
+    tbCloseFig();
     tbUserWhole = true;
     tbFigBox = null;
     tbSetMode("whole");
@@ -7694,7 +7743,7 @@ function renderDashShiryo() {
     // 配っている（と分かっている）のに、この iPhone に無い時だけ。その場で受け取れる
     if (latest && manualMeta && gasOn())
       rows.push({
-        text: `標準施工手引書<span class="dashSub">（この iPhone にまだありません。押すと受け取ります・約24MB・Wi-Fiで）</span>`,
+        text: `標準施工手引書<span class="dashSub">（この iPhone にまだありません。押すと受け取ります・約26MB・Wi-Fiで）</span>`,
         go: async () => {
           if (await receiveTebikiViaGas(false)) renderDash();
         },

@@ -46,11 +46,18 @@ test("ページを開くと項目ごと。図を押すとページ全体でそ�
   await expect(app.locator("#tbItems .tbFig img").first()).toHaveAttribute("src", /^blob:/);
   await expect(app.locator("#tbItems .tbArt")).toHaveCount(1); // 絵は「イメージ」と添える
   await expect(app.locator("#tbItems .tbArt span")).toContainText("イメージ");
-  // 図を押す → ページ全体・その図の場所に1つ色
+  // 図を押す → その図だけが開く（v145。拡大して見られる）。「ページのどこか見る」でページ全体・その図の場所に1つ色
   await app.locator("#tbItems .tbFig").nth(1).click();
   await expect(app.locator("#tbWrap")).toBeVisible();
   await expect(app.locator("#tbItems")).toBeHidden();
+  await expect(app.locator("#tbFigBar")).toBeVisible();
+  await expect(app.locator("#tbFigTtl")).toContainText("Ｂ：テストスペーサー");
+  await expect(app.locator("#tbPaper .tbBox")).toHaveCount(0);
+  expect(await app.evaluate(() => $("tbImg").src === tbFigUrl && !!tbFigUrl)).toBe(true);
+  await app.locator("#tbFigPage").click();
+  await expect(app.locator("#tbFigBar")).toBeHidden();
   await expect(app.locator("#tbPaper .tbBox")).toHaveCount(1);
+  expect(await app.evaluate(() => $("tbImg").src === tbUrl)).toBe(true);
   const fit = await app.evaluate(() => ({ scale: tbScale, paper: $("tbPaper").clientWidth, stage: $("tbStage").clientWidth }));
   expect(fit.scale).toBe(1);
   expect(fit.paper).toBe(fit.stage); // 隠れていた図面も幅いっぱいに合わせ直す
@@ -122,8 +129,16 @@ test("v144 バグチェック：ページ全体を選んだら前後に送って
   await app.evaluate(() => tbSetScale(3));
   await app.locator("#tbModeItems").click();
   await app.locator("#tbItems .tbFig").first().click();
+  expect(await app.evaluate(() => tbScale)).toBe(1); // 図は倍率 1 で開く
+  await app.locator("#tbFigPage").click();
   await expect(app.locator("#tbPaper .tbBox")).toHaveCount(1);
   expect(await app.evaluate(() => [tbScale, $("tbStage").scrollLeft])).toEqual([1, 0]);
+  // 図を開いたまま「項目ごと」→ 図は閉じて、次にページ全体を出すとページの図面に戻っている
+  await app.locator("#tbModeItems").click();
+  await app.locator("#tbItems .tbFig").first().click();
+  await app.locator("#tbModeItems").click();
+  await app.locator("#tbModeWhole").click();
+  expect(await app.evaluate(() => [!!tbFigOpen, $("tbImg").src === tbUrl, $("tbFigBar").hidden])).toEqual([false, true, true]);
   // v142 で schema 2 を取り込んだ記録（importedBy なし）は受け取り直しの対象
   expect(await app.evaluate(() => [tebikiNeedsReimport(), (() => { const b = tebikiMeta.importedBy; delete tebikiMeta.importedBy; const r = tebikiNeedsReimport() && tebikiUpdateAvailable(); tebikiMeta.importedBy = b; return r; })()])).toEqual([false, true]);
   expect(errors).toEqual([]);

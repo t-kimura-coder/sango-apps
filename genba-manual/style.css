@@ -1415,6 +1415,11 @@ img.imgBroken { visibility: hidden; }
 .tbIc .tbTx { padding: 8px 12px 10px; font-size: 15px; line-height: 1.65; color: var(--color-text); }
 .tbIc .tbTx p { margin: 0 0 3px; }
 .tbIc mark { background: rgba(255, 196, 0, 0.45); color: inherit; padding: 0 1px; }
+.tbFigBar { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.94); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); font-size: 13px; color: #1d2b26; }
+.tbFigBar[hidden] { display: none; }
+.tbPaper.figOpen { margin-top: 52px; background: #fff; } /* 上の帯に図の上端が隠れないように */
+.tbFigBar span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; }
+.tbFigBar button { flex: none; border: 0; border-radius: 8px; padding: 6px 10px; background: #0e5a45; color: #fff; font-size: 13px; }
 .tbSrc { font-size: 11px; color: var(--color-text-sub); padding: 2px 2px 8px; }
 .tbChap img { width: 50px; height: 36px; object-fit: contain; background: rgba(255, 255, 255, 0.92); border-radius: 6px; flex: none; }
 .tbChap.hasArt { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; }
