@@ -15,7 +15,7 @@ try { var t = localStorage.getItem("genba-photo-theme"); if (t === "light" || t 
 <title>現場ナビ</title>
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
 <link rel="icon" type="image/png" sizes="96x96" href="icon-96.png?v=2">
-<link rel="stylesheet" href="style.css?v=94">
+<link rel="stylesheet" href="style.css?v=95">
 </head>
 <body>
 
@@ -285,7 +285,7 @@ try { var t = localStorage.getItem("genba-photo-theme"); if (t === "light" || t 
         <div class="tebikiSetHead">標準施工手引書</div>
         <div id="tebikiInfo" class="mutedText preLine"></div>
         <div class="btnRow settingsBtns">
-          <button id="receiveTebikiBtn" class="btn btnSecondary" type="button">手引書を受け取る（約18MB・Wi-Fiで）</button>
+          <button id="receiveTebikiBtn" class="btn btnSecondary" type="button">手引書を受け取る（約24MB・Wi-Fiで）</button>
           <button id="deleteTebikiBtn" class="btn btnDanger" type="button" hidden>削除</button>
         </div>
       </div>
@@ -373,12 +373,14 @@ try { var t = localStorage.getItem("genba-photo-theme"); if (t === "light" || t 
     <button id="tbClose" class="tbX" type="button">← 戻る</button>
     <div id="tbTtl" class="tbTtl"></div>
   </div>
+  <div id="tbSeg" class="tbSeg" hidden><button id="tbModeItems" type="button">項目ごと</button><button id="tbModeWhole" type="button">ページ全体</button></div>
   <div class="tbBody">
-    <div class="tbWrap">
+    <div id="tbItems" class="tbItems" hidden></div>
+    <div id="tbWrap" class="tbWrap">
       <div id="tbStage" class="tbStage"><div id="tbPaper" class="tbPaper"><img id="tbImg" alt=""></div></div>
       <div class="tbZoom"><button id="tbZin" type="button" aria-label="拡大">＋</button><button id="tbZout" type="button" aria-label="縮小">－</button><button id="tbZfit" type="button" class="tbFit">全体</button></div>
-      <div class="tbNav"><button id="tbPrev" type="button"></button><button id="tbNext" type="button"></button></div>
     </div>
+    <div class="tbNav"><button id="tbPrev" type="button"></button><button id="tbNext" type="button"></button></div>
   </div>
 </section>
 
@@ -547,6 +549,6 @@ try { var t = localStorage.getItem("genba-photo-theme"); if (t === "light" || t 
 <input type="file" id="replyInput" accept="application/json,.json" multiple hidden>
 <input type="file" id="recordLibraryInput" accept="image/*" multiple hidden>
 
-<script src="app.js?v=142"></script>
+<script src="app.js?v=143"></script>
 </body>
 </html>

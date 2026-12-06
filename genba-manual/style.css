@@ -1396,7 +1396,31 @@ img.imgBroken { visibility: hidden; }
 .tbPaper { position: relative; transform-origin: 0 0; }
 .tbPaper img { display: block; width: 100%; height: auto; background: #fff; }
 .tbPaper .tbBox { position: absolute; border: 1.5px solid #ff9800; background: rgba(255, 214, 0, 0.28); border-radius: 2px; pointer-events: none; mix-blend-mode: multiply; }
-.tbZoom { position: absolute; right: 12px; bottom: 58px; display: flex; flex-direction: column; gap: 6px; z-index: 2; }
+.tbWrap[hidden] { display: none; }
+.tbSeg { display: flex; gap: 6px; padding: 8px 12px; background: var(--color-surface); border-bottom: 1px solid var(--color-border); flex: none; }
+.tbSeg[hidden] { display: none; }
+.tbSeg button { flex: 1; border: 1px solid var(--color-border); background: var(--color-surface); border-radius: 999px; padding: 7px 0; font-size: 14px; font-weight: 700; color: var(--color-text-sub); }
+.tbSeg button.on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.tbItems { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--color-bg); padding: 10px 12px 16px; }
+.tbItems[hidden] { display: none; }
+.tbIc { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; margin-bottom: 10px; }
+.tbIc.hit { outline: 3px solid #ff9800; outline-offset: -1px; }
+.tbIc h3 { margin: 0; padding: 10px 12px; font-size: 15px; color: var(--color-heading); border-bottom: 1px solid var(--color-border); }
+.tbIc .tbArt { position: relative; background: linear-gradient(#fbfaf6, #f3efe5); border-bottom: 1px solid var(--color-border); }
+.tbIc .tbArt img { display: block; width: 100%; }
+.tbIc .tbArt span { position: absolute; left: 8px; bottom: 6px; font-size: 11px; background: rgba(255, 255, 255, 0.92); border-radius: 6px; padding: 1px 6px; color: var(--color-text-sub); }
+.tbIc .tbFig { position: relative; display: block; width: 100%; border: 0; border-bottom: 1px solid var(--color-border); background: #fff; padding: 4px 0; }
+.tbIc .tbFig img { display: block; max-width: 100%; margin: 0 auto; }
+.tbIc .tbFig em { position: absolute; right: 6px; bottom: 4px; font-style: normal; font-size: 11px; color: var(--color-primary); background: rgba(230, 240, 235, 0.95); border-radius: 6px; padding: 1px 6px; }
+.tbIc .tbTx { padding: 8px 12px 10px; font-size: 15px; line-height: 1.65; color: var(--color-text); }
+.tbIc .tbTx p { margin: 0 0 3px; }
+.tbIc mark { background: rgba(255, 196, 0, 0.45); color: inherit; padding: 0 1px; }
+.tbSrc { font-size: 11px; color: var(--color-text-sub); padding: 2px 2px 8px; }
+.tbChap img { width: 50px; height: 36px; object-fit: contain; background: rgba(255, 255, 255, 0.92); border-radius: 6px; flex: none; }
+.tbChap.hasArt { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; }
+.tbBook { width: 22px; height: 22px; vertical-align: -5px; margin-right: 4px; }
+.shiryoIcon img { width: 26px; height: 26px; display: block; }
+.tbZoom { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 2; }
 .tbZoom button { width: 42px; height: 42px; border-radius: 21px; border: 0; background: rgba(255, 255, 255, 0.92); color: #1d2b26; font-size: 20px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
 .tbZoom .tbFit { font-size: 12px; }
 .tbNav { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: #3a403e; color: #fff; font-size: 12px; }

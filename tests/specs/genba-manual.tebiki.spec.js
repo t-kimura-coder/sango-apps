@@ -52,7 +52,7 @@ test("項目の一番下に、その項目に関係する手引書のページ�
   await receiveBoth(app);
   const open = (cat, id) => app.evaluate(([cat, id]) => openGroup(groupOfProcess(cat).id, id), [cat, id]);
   await open("p02", "m902"); // 番号 2：101 と 102
-  await expect(app.locator("#tebikiRow .tbRow h3")).toHaveText("📘 手引書（2枚）");
+  await expect(app.locator("#tebikiRow .tbRow h3")).toHaveText("手引書（2枚）") // v143 から 📘 は本のアイコン（画像）;
   await expect(app.locator("#tebikiRow .tbMini")).toHaveCount(2);
   await expect(app.locator("#tebikiRow .tbMini img").first()).toHaveAttribute("src", /^blob:/);
   await open("p01", "m901"); // 番号 1：102 だけ
@@ -75,7 +75,7 @@ test("項目の一番下に、その項目に関係する手引書のページ�
 test("工程タブの「📘 手引書を章から見る」から、章ごとの一覧→図面を開ける。戻るで一覧に帰る", async ({ app, errors }) => {
   await receiveBoth(app);
   await app.evaluate(() => goManual());
-  await expect(app.locator("#tebikiEntryBtn")).toContainText("📘 手引書を章から見る");
+  await expect(app.locator("#tebikiEntryBtn")).toContainText("手引書を章から見る");
   await app.locator("#tebikiEntryBtn").click();
   await expect(app.locator("#tebikiListView")).toBeVisible();
   await expect(app.locator(".tbChap")).toHaveText(["テスト基礎工事", "テスト木工事"]); // 製本の並び
@@ -135,7 +135,7 @@ test("検索：マニュアルの当たりが先、手引書の当たりは📘�
   await app.evaluate(() => openSearch());
   await app.locator("#searchInput").fill("かぶり厚さ");
   await expect(app.locator("#searchResults .searchItem")).toHaveCount(1); // マニュアルの項目（テスト配筋）
-  await expect(app.locator("#searchResults .tbSearchHead")).toContainText("📘 手引書");
+  await expect(app.locator("#searchResults .tbSearchHead")).toContainText("手引書（");
   const order = await app.evaluate(() => {
     const kids = [...$("searchResults").children];
     return [kids.findIndex((e) => e.classList.contains("searchItem")), kids.findIndex((e) => e.classList.contains("tbSearchHead")), kids.findIndex((e) => e.classList.contains("tbHit"))];

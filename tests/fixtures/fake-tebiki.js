@@ -71,4 +71,22 @@ function fakeTebikiPack() {
   return { kind: "genba-tebiki-pack", schema: 1, version: "test-t1", title: "テスト用 標準施工手引書", source: "テスト", built_at: "2026-01-01T00:00:00", pages };
 }
 
-module.exports = { fakeTebikiPack, pngDataUrl };
+
+// v143（schema 2）：項目ごとのカードつき。101 と 102 にカード、201 はカード無し（古い形と同じ見え方）
+function fakeTebikiPackCards() {
+  const pack = fakeTebikiPack();
+  const fig = pngDataUrl(40, 20, 200);
+  pack.schema = 2;
+  pack.pages[0].cards = [
+    { t: "Ａ：テストかぶり厚さ", b: ["かぶり厚さは40mm以上"], figs: [{ k: "101_0_0", box: [0.6, 0.1, 0.9, 0.3] }], art: "" },
+    { t: "Ｂ：テストスペーサー", b: ["スペーサーは1m間隔"], figs: [{ k: "101_1_0", box: [0.6, 0.4, 0.9, 0.6] }], art: "art_101_1" },
+  ];
+  pack.pages[1].cards = [
+    { t: "Ａ：アンカーボルトの位置", b: ["アンカーボルトの位置を測る"], figs: [{ k: "102_0_0", box: [0.55, 0.1, 0.95, 0.4] }], art: "" },
+    { t: "Ｂ：テスト参考", b: [], figs: [{ k: "102_1_0", box: [0.1, 0.55, 0.7, 0.7] }], art: "" }, // 「かぶり厚さの参考」は図の中の書き込みだけ
+  ];
+  pack.figs = { "101_0_0": fig, "101_1_0": fig, art_101_1: fig, "102_0_0": fig, "102_1_0": fig };
+  return pack;
+}
+
+module.exports = { fakeTebikiPack, fakeTebikiPackCards, pngDataUrl };
