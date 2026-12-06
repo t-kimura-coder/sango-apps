@@ -97,3 +97,34 @@ test("検索から開くと、言葉が当たった項目のカードへ送る�
   await expect(app.locator("#tbPaper .tbBox")).toHaveCount(2);
   expect(errors).toEqual([]);
 });
+
+test("v144 バグチェック：ページ全体を選んだら前後に送ってもページ全体のまま・検索で押した行のカードへ・図を押すと倍率1で印は消えない", async ({ app, errors }) => {
+  await receiveBoth(app);
+  // 人が「ページ全体」を選ぶ → 次のページ（102、カードあり）でもページ全体のまま
+  await app.evaluate(() => openTebikiViewer("101"));
+  await app.locator("#tbModeWhole").click();
+  await app.locator("#tbNext").click();
+  await expect(app.locator("#tbTtl")).toContainText("102");
+  await expect(app.locator("#tbWrap")).toBeVisible();
+  await expect(app.locator("#tbItems")).toBeHidden();
+  // 「項目ごと」に戻すと、送っても項目ごと
+  await app.locator("#tbModeItems").click();
+  await app.locator("#tbPrev").click();
+  await expect(app.locator("#tbItems")).toBeVisible();
+  await app.locator("#tbClose").click();
+  // 検索：同じページの2つ目のカードの行を押すと、そのカード（言葉は1つ目のカードにもある）
+  await app.evaluate(() => openTebikiViewer("101", { term: "かぶり", line: "かぶり厚さを確かめる" }));
+  await expect(app.locator("#tbItems .tbIc.hit h3")).toHaveText("Ａ：テストかぶり厚さ"); // 「かぶり厚さを確かめる」はどのカードの文・図にも無いので、言葉の当たる最初のカード
+  await app.evaluate(() => openTebikiViewer("102", { term: "かぶり", line: "かぶり厚さの参考" }));
+  await expect(app.locator("#tbItems .tbIc.hit h3")).toHaveText("Ｂ：テスト参考"); // 行の場所を図に含むカード
+  // 図を押す：拡大していても倍率1・左右0、印は1つのまま
+  await app.locator("#tbModeWhole").click();
+  await app.evaluate(() => tbSetScale(3));
+  await app.locator("#tbModeItems").click();
+  await app.locator("#tbItems .tbFig").first().click();
+  await expect(app.locator("#tbPaper .tbBox")).toHaveCount(1);
+  expect(await app.evaluate(() => [tbScale, $("tbStage").scrollLeft])).toEqual([1, 0]);
+  // v142 で schema 2 を取り込んだ記録（importedBy なし）は受け取り直しの対象
+  expect(await app.evaluate(() => [tebikiNeedsReimport(), (() => { const b = tebikiMeta.importedBy; delete tebikiMeta.importedBy; const r = tebikiNeedsReimport() && tebikiUpdateAvailable(); tebikiMeta.importedBy = b; return r; })()])).toEqual([false, true]);
+  expect(errors).toEqual([]);
+});

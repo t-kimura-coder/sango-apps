@@ -1,7 +1,7 @@
 "use strict";
 
 // index.htmlのapp.js/style.css読み込み時の?v=番号と合わせて手動更新する
-const APP_VERSION = 143;
+const APP_VERSION = 144;
 
 // Boxのアップロード用メールアドレス（アップロード専用なので公開されても問題ない、と判断済み）。
 // 決まったらここに書く。空のあいだは設定画面で入力したアドレスを使う
@@ -10,6 +10,7 @@ const BOX_UPLOAD_EMAIL = "____________.3hytytn6hfzb6y1u@u.box.com"; // Box「7.�
 // お知らせ。機能追加・不具合修正のたびに、先頭へ {date, type: "feature"|"fix", text} を追記する
 // （自動では増えないので、書き忘れるとお知らせが古いまま残る）
 const ANNOUNCEMENTS = [
+  { date: "2026-12-06", type: "fix", text: "手引書の「項目ごと」のバグチェックの直し：「ページ全体」で左右に払って隣のページへ行くと「項目ごと」に戻り、続けて払えなかった、検索で同じページの2つ目以降の行を押しても最初の項目へ送られていた、項目の図を押した時に拡大したままだと色の場所が画面の外になることがあった、ダークモードで図のそばの小さな字が読みにくかった、横向きで拡大ボタンが浮く・切り替えボタンが画面の端にかかっていた。前の版のアプリで新しい手引書を受け取っていた時は、受け取り直しの案内が出ます" },
   { date: "2026-12-06", type: "feature", text: "標準施工手引書を「項目ごと」で読めるようにしました。ページを開くと、項目（A・B…）ごとに、見出し・その項目の図（色つき）・手引書の文（そのまま）がスマホの字の大きさで並びます。上の「ページ全体」を押すと、今までどおり図面1枚で見られます。項目の図を押すと、ページ全体のどこの図かに色が付きます。検索から開いた時は、その言葉がある項目のところまで送ります。章の一覧に章の絵を付けました。新しい手引書（約24MB・Wi-Fiで）を受け取ると使えます" },
   { date: "2026-11-28", type: "fix", text: "標準施工手引書まわりの細かい所を直しました：マニュアルを受け取り直すたびに、変わっていない手引書（約18MB）まで受け取り直していた、手引書を削除するとホームの「やること」に受け取りの案内が出続けた、まだ手引書が無い時の「やること」の文が分かりにくかった、一覧の「手引書の中を探す」欄が右に少しはみ出していた、一覧を見ている間に同期が走ると一覧が描き直されて位置がずれることがあった" },
   { date: "2026-11-28", type: "feature", text: "ホームの「次に見る項目」の下に「資料」の段を足しました。今は「📘 標準施工手引書」が1行あり、押すと章ごとの一覧（上に「手引書の中を探す」欄）が開きます。まだこの iPhone に無い時は、その行から受け取れます（約18MB・Wi-Fiで）。これから会社の資料が増えたら、この段に並びます。工程タブの入口もこれまでどおりです" },
@@ -6633,8 +6634,13 @@ async function checkTebikiVersion() {
     return false;
   }
 }
+// v142 以前で schema 2（カードつき）を取り込んだ記録：カードの図が入っていないので受け取り直す
+function tebikiNeedsReimport() {
+  return !!(tebikiMeta && (tebikiMeta.schema || 1) >= 2 && !((tebikiMeta.importedBy || 0) >= 143));
+}
 function tebikiUpdateAvailable() {
   try {
+    if (tebikiNeedsReimport()) return true;
     const latest = localStorage.getItem(TEBIKI_LATEST_KEY) || "";
     if (!latest || !manualMeta) return false;
     const got = localStorage.getItem(TEBIKI_GOT_KEY) || (tebikiMeta && tebikiMeta.importedAt) || "";
@@ -6667,7 +6673,7 @@ async function receiveTebikiViaGas(auto = false) {
       return false;
     }
     // マニュアルの後に続けて受け取る時、手引書が変わっていなければ受け取り直さない（約24MB を無駄にしない）
-    if (auto && tebikiMeta && info.updated && localStorage.getItem(TEBIKI_GOT_KEY) === info.updated) return false;
+    if (auto && tebikiMeta && info.updated && localStorage.getItem(TEBIKI_GOT_KEY) === info.updated && !tebikiNeedsReimport()) return false;
     const parts = [];
     for (let i = 0; i < info.chunks; i++) {
       setProcessing(true, `標準施工手引書を受け取っています... ${i + 1} / ${info.chunks}`);
@@ -6742,6 +6748,7 @@ async function importTebikiPack(text) {
       builtAt: pack.built_at || "",
       importedAt: new Date().toISOString(),
       schema: pack.schema || 1,
+      importedBy: APP_VERSION, // どの版のアプリで取り込んだか（v142 は schema 2 の図を捨てるため、受け取り直しの判断に使う）
       pages,
     });
   } catch (e) {
@@ -6908,12 +6915,12 @@ function renderTebikiSearch(box, q, found) {
     card.className = "tbHit";
     card.innerHTML =
       `<button class="tbHd" type="button" data-no="${esc(pg.no)}"><b>${esc(pg.no)}</b>${esc(pg.title)}<span class="mutedText">（${esc(pg.chapter)}）</span></button>` +
-      hits.slice(0, TEBIKI_SEARCH_LINES).map((h) => `<button class="tbLn" type="button" data-no="${esc(pg.no)}">${h.head ? "📌 " : ""}${highlight(h.t, k)}</button>`).join("") +
+      hits.slice(0, TEBIKI_SEARCH_LINES).map((h) => `<button class="tbLn" type="button" data-no="${esc(pg.no)}" data-line="${esc(h.t)}">${h.head ? "📌 " : ""}${highlight(h.t, k)}</button>`).join("") +
       (hits.length > TEBIKI_SEARCH_LINES ? `<button class="tbLn more" type="button" data-no="${esc(pg.no)}">ほか ${hits.length - TEBIKI_SEARCH_LINES} か所 → ページを開く</button>` : "");
     card.querySelectorAll("button").forEach((b) =>
       b.addEventListener("click", () => {
         if (document.activeElement) document.activeElement.blur();
-        openTebikiViewer(b.dataset.no, { term: q });
+        openTebikiViewer(b.dataset.no, { term: q, line: b.dataset.line || "" });
       })
     );
     box.appendChild(card);
@@ -6932,6 +6939,8 @@ let tbSeq = 0;
 function openTebikiViewer(no, opts = {}) {
   if (currentView !== "tebikiView") tbFrom = { view: currentView, y: window.scrollY };
   tbTerm = opts.term || "";
+  tbLine = opts.line || "";
+  tbUserWhole = false;
   showView("tebikiView"); // 先に出す（図の幅を測るため）
   tbShowPage(no);
 }
@@ -6954,6 +6963,9 @@ function closeTebikiViewer() {
    言葉が図の中の書き込みだけにある時は、その図を持つカードへ。どのカードにも無い時だけ「ページ全体」で色を付ける。
    カードの図を押すと「ページ全体」に切り替え、その図の場所に色を付ける。 */
 let tbMode = "items";
+let tbLine = ""; // 検索で押した行（最初に開いたページだけ。その行のカードへ送る）
+let tbUserWhole = false; // 人が自分で「ページ全体」を選んだ（前後・払いで送っても、ページ全体のままにする）
+let tbFigBox = null; // カードの図を押して付けた印（図面の読み込みが後になっても、言葉の印で上書きしない）
 function tbHasCards(pg) {
   return !!(pg && Array.isArray(pg.cards) && pg.cards.length);
 }
@@ -6969,16 +6981,27 @@ function tbSetMode(m) {
   if (m === "whole") tbRefit();
 }
 // 言葉が当たるカードの番号（見出し・本文 → 図の中の書き込み の順に見る）。無ければ -1
-function tbHitCard(pg, q) {
+function tbHitCard(pg, q, line) {
   const k = normText(q || "");
   if (!k || !tbHasCards(pg)) return -1;
-  const i = pg.cards.findIndex((c) => [c.t, ...(c.b || [])].some((x) => normText(x).includes(k)));
-  if (i >= 0) return i;
   const inside = (b, f) => {
     const cx = (b[0] + b[2]) / 2,
       cy = (b[1] + b[3]) / 2;
     return f[0] <= cx && cx <= f[2] && f[1] <= cy && cy <= f[3];
   };
+  // 押した行があれば、その行を持つカード（本文・見出し → その行の場所を図に含むカード）を先に
+  const ln = normText(line || "");
+  if (ln) {
+    const a = pg.cards.findIndex((c) => [c.t, ...(c.b || [])].some((x) => normText(x) === ln));
+    if (a >= 0) return a;
+    for (const l of pg.lines || []) {
+      if (!l.b || normText(l.t) !== ln) continue;
+      const j = pg.cards.findIndex((c) => (c.figs || []).some((f) => inside(l.b, f.box)));
+      if (j >= 0) return j;
+    }
+  }
+  const i = pg.cards.findIndex((c) => [c.t, ...(c.b || [])].some((x) => normText(x).includes(k)));
+  if (i >= 0) return i;
   for (const l of pg.lines || []) {
     if (!l.b || !normText(l.t).includes(k)) continue;
     const j = pg.cards.findIndex((c) => (c.figs || []).some((f) => inside(l.b, f.box)));
@@ -6990,7 +7013,7 @@ async function tbRenderItems(cur, hit, seq) {
   const box = $("tbItems");
   releaseUrls("tbItems");
   const k = normText(tbTerm || "");
-  const tx = (s) => (k ? highlight(String(s || ""), k) : esc(s));
+  const tx = (s) => (k ? highlight(String(s || ""), k) : esc(s || ""));
   box.innerHTML =
     cur.cards
       .map(
@@ -7006,10 +7029,15 @@ async function tbRenderItems(cur, hit, seq) {
   box.querySelectorAll(".tbFig").forEach((b) =>
     b.addEventListener("click", () => {
       const f = cur.cards[+b.dataset.i].figs[+b.dataset.j];
+      tbScale = 1;
+      tbFigBox = f.box;
       tbSetMode("whole");
       tbMarkBoxes([f.box]);
       const paper = $("tbPaper");
-      requestAnimationFrame(() => ($("tbStage").scrollTop = Math.max(0, f.box[1] * paper.clientHeight - 40)));
+      requestAnimationFrame(() => {
+        $("tbStage").scrollLeft = 0;
+        $("tbStage").scrollTop = Math.max(0, f.box[1] * paper.clientHeight - 40);
+      });
     })
   );
   const rec = await dbGet("tebikiPages", cur.no);
@@ -7072,7 +7100,7 @@ function tbMarkTerm(q) {
   tbMarkBoxes(boxes);
 }
 
-async function tbShowPage(no) {
+async function tbShowPage(no, opts = {}) {
   const pages = tebikiMeta.pages;
   const cur = pages.find((p) => p.no === String(no));
   if (!cur) return;
@@ -7086,14 +7114,16 @@ async function tbShowPage(no) {
   $("tbNext").textContent = nx ? `${nx.no} ${nx.title} ›` : "";
   $("tbPrev").disabled = !pv;
   $("tbNext").disabled = !nx;
-  $("tbPrev").onclick = () => pv && tbShowPage(pv.no);
-  $("tbNext").onclick = () => nx && tbShowPage(nx.no);
+  $("tbPrev").onclick = () => pv && tbShowPage(pv.no, { step: true });
+  $("tbNext").onclick = () => nx && tbShowPage(nx.no, { step: true });
   $("tbPaper").querySelectorAll(".tbBox").forEach((x) => x.remove());
   // 項目ごとが出せるページは項目ごと。言葉がどのカードにも当たらない時だけページ全体（色を付けて見せる）
-  const hit = tbHitCard(cur, tbTerm);
+  if (opts.step) tbLine = "";
+  tbFigBox = null;
+  const hit = tbHitCard(cur, tbTerm, tbLine);
   const tk = normText(tbTerm || "");
   const termOnPage = !!tk && [...(cur.lines || []), ...(cur.heads || [])].some((l) => normText(l.t).includes(tk)); // 隣のページへ送った時、言葉が無いページは項目ごとのまま
-  tbSetMode(tbHasCards(cur) && !(termOnPage && hit < 0) ? "items" : "whole");
+  tbSetMode(tbHasCards(cur) && !(termOnPage && hit < 0) && !(opts.step && tbUserWhole) ? "items" : "whole");
   if (tbHasCards(cur)) tbRenderItems(cur, hit, seq);
   else {
     $("tbItems").innerHTML = "";
@@ -7109,7 +7139,9 @@ async function tbShowPage(no) {
   const old = tbUrl;
   tbUrl = rec && rec.img ? URL.createObjectURL(rec.img) : "";
   const go = () => {
-    if (seq === tbSeq && tbTerm) tbMarkTerm(tbTerm);
+    if (seq !== tbSeq) return;
+    if (tbFigBox) tbMarkBoxes([tbFigBox]);
+    else if (tbTerm) tbMarkTerm(tbTerm);
   };
   img.onload = go;
   if (tbUrl) img.src = tbUrl;
@@ -7122,8 +7154,13 @@ function initTebikiViewer() {
   $("tebikiListBackBtn").innerHTML = icon(ICONS.back, 26);
   $("tebikiListBackBtn").addEventListener("click", () => (tbListFrom === "dash" ? goDash() : goManual()));
   $("tbClose").addEventListener("click", closeTebikiViewer);
-  $("tbModeItems").addEventListener("click", () => tbSetMode("items"));
+  $("tbModeItems").addEventListener("click", () => {
+    tbUserWhole = false;
+    tbSetMode("items");
+  });
   $("tbModeWhole").addEventListener("click", () => {
+    tbUserWhole = true;
+    tbFigBox = null;
     tbSetMode("whole");
     if (tbTerm) tbMarkTerm(tbTerm);
     else tbMarkBoxes([]);

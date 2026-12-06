@@ -52,7 +52,7 @@ test("項目の一番下に、その項目に関係する手引書のページ�
   await receiveBoth(app);
   const open = (cat, id) => app.evaluate(([cat, id]) => openGroup(groupOfProcess(cat).id, id), [cat, id]);
   await open("p02", "m902"); // 番号 2：101 と 102
-  await expect(app.locator("#tebikiRow .tbRow h3")).toHaveText("手引書（2枚）") // v143 から 📘 は本のアイコン（画像）;
+  await expect(app.locator("#tebikiRow .tbRow h3")).toHaveText("手引書（2枚）"); // v143 から 📘 は本のアイコン（画像）
   await expect(app.locator("#tebikiRow .tbMini")).toHaveCount(2);
   await expect(app.locator("#tebikiRow .tbMini img").first()).toHaveAttribute("src", /^blob:/);
   await open("p01", "m901"); // 番号 1：102 だけ
