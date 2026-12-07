@@ -106,6 +106,9 @@ table.tbl { width: 100%; border-collapse: collapse; background: #fff; border: 1p
 .replyH { margin: 12px 0 4px; font-size: 13px; font-weight: 700; }
 .replyLog { list-style: none; margin: 0; padding: 0; } .replyLog li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .replyT { color: var(--muted); font-size: 12px; min-width: 110px; } .replyX { flex: 1; min-width: 200px; white-space: pre-wrap; }
+/* 経過（山郷への連絡・本社メモ）：日時と書いた人の欄を同じ幅にして、本文の左をそろえる（2026-12-07）。狭い画面では日時の行を本文の上に */
+.replyLog .replyT { flex: 0 0 16em; min-width: 0; }
+@media (max-width: 720px) { .replyLog .replyT { flex-basis: 100%; } }
 .linkBtn { border: 0; background: none; color: var(--navy); text-decoration: underline; cursor: pointer; font-size: 12px; padding: 0; }
 .replyNone { margin-top: 10px; }
 .tel { color: var(--navy); font-size: 13px; text-decoration: underline; }
