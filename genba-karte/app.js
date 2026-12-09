@@ -1,9 +1,10 @@
 // 現場カルテ（genba-karte）。過去の現場の事例を、言葉から引く・現場ごとに並べる・振り返る時に足す。
 // 社内データ（事例カード・現場名・札・言い換え）はここに書かない。カルテパックの JSON を取り込む。作りは 設計メモ.md
-const APP_VERSION = 6;
+const APP_VERSION = 7;
 // お知らせ。機能追加・不具合修正のたびに、先頭へ {date, type: "feature"|"fix", text} を追記する（現場ナビと同じ形）
 // （自動では増えないので、書き忘れるとお知らせが古いまま残る）
 const ANNOUNCEMENTS = [
+  { date: "2026-12-09", type: "feature", text: "「事例を引く」で、症例の下に「ほかの現場の出来事」も出すようにしました。定期点検・アフターで、ほかの現場で何が起きて、どう直したかを見られます" },
   { date: "2026-12-05", type: "feature", text: "色を白と青緑に変えました。地を白くして、文字を読みやすくしました。ダークモードも同じ色味にそろえました" },
   { date: "2026-12-04", type: "feature", text: "「症例」と「現場の出来事」を分けました。事例を引くと出るのは症例（ほかの現場でも使える学び）だけです。定期点検の記録は、現場のカルテの「その後」に「出来事」の印を付けて並びます。出来事に「どうした方が良かった」を足すと、症例の下書きになります" },
   { date: "2026-11-18", type: "feature", text: "「そう言えばを足す」で、現場を期で絞って選べるようにしました。最初は一番新しい期の現場だけが並びます（期の入ったカルテパックを取り込んだ時）" },
@@ -73,21 +74,23 @@ function pickTags(q){
 function search(q, filter, ki){
   const t = pickTags(q), qq = q.replace(/[ 　]/g, '');
   const words = Object.keys(ALIAS).filter(w => qq.includes(w));
-  const out = [];
+  const out = [], ev = [];
   for (const c of CARDS) {
-    if (isEvent(c)) continue;   // 引くのは症例だけ。出来事は現場のカルテで見る
-    if (filter === 'new' && isAfter(c)) continue;
-    if (filter === 'after' && !isAfter(c)) continue;
+    // 症例と出来事は分けて返す（v7。2026-12-09 木村さん「引くで出来事も出す」）。「建てた時／その後」の絞りは症例にだけ効く
+    const e = isEvent(c);
+    if (!e && filter === 'new' && isAfter(c)) continue;
+    if (!e && filter === 'after' && !isAfter(c)) continue;
     if (ki && String(kiOf(c['物件'])) !== String(ki)) continue;
     let p = 0; const hit = [];
     for (const k of ['工程','部位','症状']) for (const n of c[k] || []) if (t[k].has(n)) { p += 3; hit.push(n); }
     const body = ((c['題']||'') + (c['状況']||'')).replace(/[ 　]/g, '');
     if (p > 0) p += words.filter(w => body.includes(w)).length;
     if (qq.length >= 2 && body.includes(qq)) p += 2;   // 入れた言葉がそのまま本文にある時（試作で足した）
-    if (p > 0) out.push({p, c, hit});
+    if (p > 0) (e ? ev : out).push({p, c, hit});
   }
-  out.sort((a,b) => b.p - a.p || (a.c.id < b.c.id ? -1 : 1));
-  return {t, out};
+  const by = (a,b) => b.p - a.p || (a.c.id < b.c.id ? -1 : 1);
+  out.sort(by); ev.sort(by);
+  return {t, out, ev};
 }
 
 // ---- 部品 ----
@@ -139,7 +142,7 @@ function home(){
     <div class="hero">${img('hero.webp')}</div>
     <div class="searchwrap">${searchBox('', false)}</div>${chipsHtml(true)}
     <div class="tiles">
-      ${tile('#/hiku', 'tile-hiku.webp', '事例を引く', '言葉・工程・部位から、過去の似た症例を探す')}
+      ${tile('#/hiku', 'tile-hiku.webp', '事例を引く', '言葉・工程・部位から、似た症例とほかの現場の出来事を探す')}
       ${tile('#/genba', 'tile-genba.webp', '現場一覧', '現場ごとに、症例とその後の出来事を並べて見る')}
       ${tile('#/tasu', 'tile-tasu.webp', 'そう言えばを足す', '振り返る時に思い出した事を入れる')}
       ${tile('#/taisaku', 'tile-taisaku.webp', '対策の行き先', '決めた対策がマニュアルに入ったかを追う', true)}
@@ -157,22 +160,26 @@ function hiku(){
   const q = lastQ;
   let res = '';
   if (q) {
-    const {t, out} = search(q, lastF, lastKi);
+    const {t, out, ev} = search(q, lastF, lastKi);
     const qq = q.replace(/[ 　]/g, '');
     const gb = Object.keys(NAMES).filter(k => qq.length >= 2 && (NAMES[k].replace(/[ 　]/g, '').includes(qq) || k === qq)).sort().reverse();
     if (gb.length) res += `<h2>${ic('home')}現場<small>名前が合う現場</small></h2><div class="list">${gb.map(bukkenRow).join('')}</div>`;
     const picked = ['工程','部位','症状'].flatMap(k => [...t[k]]);
     res += `<h2>${ic('book')}症例<small>${out.length}件・言葉に近い順</small></h2>
       <p class="lead">拾った札：${picked.length ? picked.map(x => `<span class="tag hit">${esc(x)}</span>`).join(' ') : 'なし（言葉をそのまま探しました）'}</p>
-      <div class="list">${out.slice(0,20).map(r => caseRow(r.c, r.hit)).join('') || emptyBox(gb.length ? 'この言葉に当たる事例はありません。上の現場を開いてください。' : '当たる事例がありません。言葉を変えてみてください。')}</div>
+      <div class="list">${out.slice(0,20).map(r => caseRow(r.c, r.hit)).join('') || emptyBox(ev.length ? 'この言葉に当たる症例はありません。下の、ほかの現場の出来事を見てください。' : gb.length ? 'この言葉に当たる事例はありません。上の現場を開いてください。' : '当たる事例がありません。言葉を変えてみてください。')}</div>
       ${out.length > 20 ? `<p class="lead" style="margin-top:12px">上位20件を表示しています（ほか ${out.length - 20}件）</p>` : ''}`;
+    if (ev.length) res += `<h2>${ic('pin')}ほかの現場の出来事<small>${ev.length}件・どう直したか</small></h2>
+      <p class="lead">定期点検・アフターの記録から。症例ではありません（その現場で起きた事と直し方）。</p>
+      <div class="list">${ev.slice(0,10).map(r => caseRow(r.c, r.hit)).join('')}</div>
+      ${ev.length > 10 ? `<p class="lead" style="margin-top:12px">上位10件を表示しています（ほか ${ev.length - 10}件）</p>` : ''}`;
   }
   const f = (k, l) => `<button class="chip${lastF === k ? ' on' : ''}" data-f="${k}">${l}</button>`;
   // 「その後」で絞るボタンは、引渡しの後の症例がある時だけ出す（定期点検の記録は出来事なので、引く対象に入らない）
   const afterCase = CARDS.some(c => isCase(c) && isAfter(c));
   if (!afterCase && lastF === 'after') lastF = 'all';
   return `${searchBox(q)}
-    <p class="lead" style="margin:8px 0 0">引けるのは症例（ほかの現場でも使える学び）だけです。現場ごとの出来事は、現場一覧から見られます。</p>
+    <p class="lead" style="margin:8px 0 0">症例（ほかの現場でも使える学び）を先に、その下にほかの現場の出来事（点検・アフターで何が起きて、どう直したか）を出します。</p>
     <div class="chips">${afterCase ? f('all','すべて') + f('new','建てた時') + f('after','その後') : ''}${kiList().length ? `<select class="chip" id="kiSel" aria-label="期で絞る"><option value="">期：すべて</option>${kiList().map(x => `<option value="${x}"${String(x) === String(lastKi) ? ' selected' : ''}>${x}期</option>`).join('')}</select>` : ''}</div>
     ${q ? res : `<h2>よく引く言葉</h2>${chipsHtml()}<h2>症状の札から</h2><div class="chips">${LISTS['症状'].map(w => `<button class="chip" data-q="${esc(w)}">${esc(w)}</button>`).join('')}</div>`}`;
 }

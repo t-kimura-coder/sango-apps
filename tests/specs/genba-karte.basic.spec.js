@@ -25,7 +25,7 @@ test("パックが無い時は、取り込みの案内が出る", async ({ page 
   expect(errors).toEqual([]);
 });
 
-test("デモ：ホームが出て、言葉から症例を引ける。出来事（定期点検の記録）は引いても出ない", async ({ page }) => {
+test("デモ：ホームが出て、言葉から症例を引ける。出来事（定期点検の記録）は症例の下の別の段に出る", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto(URL + "?demo=1");
   await expect(page.locator(".tile")).toHaveCount(4);
@@ -36,8 +36,13 @@ test("デモ：ホームが出て、言葉から症例を引ける。出来事�
   await page.locator("#q").fill("床鳴りがする");
   await page.locator("#q").press("Enter");
   await expect(page.locator(".case").first()).toBeVisible();
-  await expect(page.locator(".case .pill.ev")).toHaveCount(0);
-  await expect(page.locator(".case", { hasText: "寝室で床鳴りがした" })).toHaveCount(0);
+  // 症例の段（1つ目の一覧）には出来事が混ざらない
+  await expect(page.locator(".list").first().locator(".pill.ev")).toHaveCount(0);
+  // 出来事は「ほかの現場の出来事」の段に、出来事の印付きで出る（v7）
+  await expect(page.getByRole("heading", { name: /ほかの現場の出来事/ })).toBeVisible();
+  const evList = page.locator(".list").nth(1);
+  await expect(evList.locator(".case", { hasText: "寝室で床鳴りがした" })).toHaveCount(1);
+  await expect(evList.locator(".case .pill.ev").first()).toHaveText("出来事");
   // 引渡しの後の症例が無い時は、「その後」で絞るボタンを出さない
   await expect(page.locator('[data-f="after"]')).toHaveCount(0);
   // 現場名でも探せる
