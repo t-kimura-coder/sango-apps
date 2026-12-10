@@ -347,3 +347,26 @@ body.mobileMode .settingBox { max-width: none; }
 .followLine .followList { list-style: none; padding: 0; margin: 4px 0 0; }
 .followLine .followList li { padding: 6px 0; border-top: 1px dashed #d8d2c4; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
 .followLine .followList li .mutedText { flex-basis: 100%; }
+
+/* 施工の予定（2026-12-10） */
+.schedHead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.schedHead h3 { margin: 0; }
+.schedGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.schedDay { border: 1px solid #e3ddd0; border-radius: 8px; padding: 4px 5px; min-height: 64px; background: #fff; font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
+.schedDay > b { font-size: 11px; color: #7a7466; font-weight: 600; }
+.schedDay.today { border: 2px solid #2c4a6b; } .schedDay.today > b { color: #2c4a6b; }
+.schedDay.past, .schedDay.other { background: #faf8f3; } .schedDay.other > b { color: #bbb3a3; }
+.schedChip { display: block; padding: 2px 6px; border-radius: 6px; background: #e3eefa; color: #1d4f86; text-decoration: none; font-size: 12px; font-weight: 700; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.schedChip.urg { background: #f4d3cf; color: #a3322a; }
+.schedChip.done { background: #eeece6; color: #8c877c; font-weight: 500; }
+.schedChip:hover { filter: brightness(.95); }
+.schedUnd { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; } .schedUnd .schedChip { display: inline-block; }
+.schedNote { margin-top: 6px; }
+.calNav { display: flex; gap: 8px; align-items: center; } .calNav b { font-size: 16px; margin: 0 4px; }
+.calWeek { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 4px; text-align: center; font-size: 12px; color: #7a7466; }
+.calGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; } .calGrid .schedDay { min-height: 84px; }
+.schedM .schedRow { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid #e3ddd0; text-decoration: none; color: inherit; }
+.schedM .schedRow.done { opacity: .55; }
+.schedM .schedRow b { display: block; font-size: 14px; } .schedM .schedRow small { display: block; color: #6b6f66; font-size: 12px; }
+.schedD { flex: none; min-width: 72px; padding: 2px 6px; border-radius: 6px; background: #e3eefa; color: #1d4f86; font-size: 12px; font-weight: 700; text-align: center; }
+.schedD.today { background: #2c4a6b; color: #fff; } .schedD.und { background: #fbefd6; color: #7a4f05; }

@@ -3,7 +3,7 @@
    管理者が金額・原因・メモを書き足して整理する。書き足した内容はフォルダ内の「管理データ.json」1ファイルに保存する。
    編集できるのは山郷側の管理者のPC1台だけ（ほかのPCは閲覧専用）。社内データはアプリに持たない。 */
 
-const APP_VERSION = 51;
+const APP_VERSION = 52;
 const ADMIN_API_URL = "https://script.google.com/macros/s/AKfycbwK_-2R23HZfPtWS_NUzknStSt2DGKExK7EAyhzfQq598QIhcY0u8LLmpcE_q18OD0y/exec"; // 窓口のURL（人ごとの合言葉が無ければ使えない）
 const ADMIN_FILE = "管理データ.json";
 const CAUSES = ["経年劣化", "施工不良", "使い方", "自然災害", "不明", "その他"];
@@ -184,6 +184,7 @@ function refreshView() {
   if (name === "list" && $("listBody")) { if (!$("sideExtra").contains(document.activeElement)) renderFilters(); renderListBody(); } // 左の選択欄を操作中は、作り直さない
   else if (name === "map") { viewMap($("main")); fillIcons($("main")); }
   else if (name === "summary") { viewSummary($("main")); fillIcons($("main")); }
+  else if (name === "cal") viewCal($("main"));
   // 設定画面は、入力中の文字が消えないよう描き直さない（上の自動更新の表示だけ変わる）
 }
 async function autoRefresh() { if (S.api && !S.demo && !document.hidden && await loadApiRecords(false)) refreshView(); else renderSync(); }
@@ -373,7 +374,7 @@ function render() {
   viewTok++;
   if (typeof MOBILE !== "undefined" && MOBILE) { mobileRender(); return; } // スマホ表示（mobile.js）
   const r = route();
-  document.querySelectorAll(".sideNav > a").forEach((a) => a.classList.toggle("on", a.dataset.nav === (r.name === "r" ? "list" : r.name)));
+  document.querySelectorAll(".sideNav > a").forEach((a) => a.classList.toggle("on", a.dataset.nav === (r.name === "r" ? "list" : r.name === "cal" ? "map" : r.name)));
   $("sideExtra").innerHTML = "";
   const main = $("main");
   window.scrollTo(0, 0);
@@ -382,6 +383,7 @@ function render() {
   else if (r.name === "list") { renderFilters(); viewList(main); }
   else if (r.name === "r") viewDetail(main, r.id);
   else if (r.name === "summary") viewSummary(main);
+  else if (r.name === "cal") viewCal(main);
   else if (r.name === "insp") viewInsp(main);
   else if (r.name === "help") viewHelp(main);
   else if (r.name === "settings") viewSettings(main);
@@ -454,12 +456,79 @@ async function fpaInspReady() {
   if (!IA.data) { try { await inspLoad(); } catch (e) { /* 点検が読めなくても、図は見られる */ } }
 }
 const fpaLoad = (bid) => fpPlanLoad(apiCall, bid);   // 端末に控え、版が同じなら控え（floorplan.js）
+/* ---------- 施工の予定（本社が入れた訪問予定日。2026-12-10）。業者の名前は出さない（建物・分類と内容だけ）。点検は混ぜない ----------
+ * PC：マップの上に今週・来週の帯、「ひと月で見る」で月のカレンダー（#/cal）。スマホ：「依頼」タブのいちばん上に、近い予定の一覧 */
+let calYM = "";
+const sYmd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const sAdd = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return sYmd(d); };
+const SWD = ["日", "月", "火", "水", "木", "金", "土"];
+const sLbl = (s) => { const d = new Date(s + "T12:00:00"); return (d.getMonth() + 1) + "/" + d.getDate() + "（" + SWD[d.getDay()] + "）"; };
+/** 予定（訪問予定日がある依頼）と、日程未定（手配済み・施工待ちで、訪問予定日が無い依頼） */
+function schedItems() {
+  const dated = [], undated = [];
+  if (!HQ_ST) return { dated, undated, ready: false };
+  S.records.filter((r) => r.req && r.src === "new" && !isHidden(r)).forEach((r) => {
+    const st = HQ_ST[r.id]; if (!st) return;
+    const done = st.state === "done" || adm(r).status === "done";
+    const v = String(st.visit_at || "").slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) dated.push({ r, date: v, done });
+    else if (!done && (st.state === "arranged" || st.state === "scheduled")) undated.push({ r });
+  });
+  dated.sort((a, b) => a.date.localeCompare(b.date));
+  return { dated, undated, ready: true };
+}
+const schedChip = (x) => `<a class="schedChip${x.done ? " done" : ""}${x.r.urgent ? " urg" : ""}" href="#/r/${encodeURIComponent(x.r.id)}" title="${esc(x.r.building + "・" + x.r.category + "：" + titleOf(x.r))}">${esc(x.r.building)}・${esc(x.r.category)}</a>`;
+/** PC：今週（月曜から）と来週の2週間 */
+function schedStripHtml() {
+  const s = schedItems();
+  if (!s.ready) return `<div class="schedHead"><h3>施工の予定</h3></div><div class="note">本社の手配の状況を読んでいます…</div>`;
+  const today = sYmd(new Date()), d0 = new Date(today + "T12:00:00"); const mon = sAdd(today, -((d0.getDay() + 6) % 7));
+  const days = Array.from({ length: 14 }, (_, i) => sAdd(mon, i));
+  const cells = days.map((d) => `<div class="schedDay${d === today ? " today" : ""}${d < today ? " past" : ""}"><b>${esc(sLbl(d))}${d === today ? " 今日" : ""}</b>${s.dated.filter((x) => x.date === d).map(schedChip).join("")}</div>`).join("");
+  const und = s.undated.length ? `<div class="schedUnd"><span class="chip">日程未定 ${s.undated.length}件</span>${s.undated.map((x) => schedChip(x)).join("")}</div>` : "";
+  return `<div class="schedHead"><h3>施工の予定（今週・来週）</h3><a class="linkBtn" href="#/cal">ひと月で見る ›</a></div><div class="schedGrid">${cells}</div>${und}<div class="note schedNote">本社が入れた「訪問予定日」です。押すと、その依頼を開きます。終わった予定は薄く出ます。</div>`;
+}
+/** PC：月のカレンダー（#/cal） */
+function viewCal(main) {
+  const today = sYmd(new Date());
+  if (!calYM) calYM = today.slice(0, 7);
+  const s = schedItems();
+  const first = new Date(calYM + "-01T12:00:00"), start = sAdd(calYM + "-01", -((first.getDay() + 6) % 7));
+  const days = Array.from({ length: 42 }, (_, i) => sAdd(start, i));
+  const [y, m] = calYM.split("-").map(Number);
+  main.innerHTML = `<h2>施工の予定</h2><div class="panel">
+    <div class="schedHead"><div class="calNav"><button class="btn small" id="calPrev">‹ 前の月</button><b>${y}年${m}月</b><button class="btn small" id="calNext">次の月 ›</button><button class="btn small" id="calNow">今月</button></div><a class="linkBtn" href="#/map">← マップへ</a></div>
+    ${s.ready ? "" : `<div class="note">本社の手配の状況を読んでいます…</div>`}
+    <div class="calWeek">${["月", "火", "水", "木", "金", "土", "日"].map((w) => `<b>${w}</b>`).join("")}</div>
+    <div class="calGrid">${days.map((d) => `<div class="schedDay${d === today ? " today" : ""}${d.slice(0, 7) !== calYM ? " other" : ""}"><b>${Number(d.slice(8))}</b>${s.dated.filter((x) => x.date === d).map(schedChip).join("")}</div>`).join("")}</div>
+    ${s.undated.length ? `<div class="schedUnd"><span class="chip">日程未定 ${s.undated.length}件</span>${s.undated.map(schedChip).join("")}</div>` : ""}
+    <div class="note schedNote">本社が入れた「訪問予定日」です。業者の名前は出しません。点検の予定は「点検」の画面で見られます。</div></div>`;
+  const mv = (n) => { const d = new Date(calYM + "-01T12:00:00"); d.setMonth(d.getMonth() + n); calYM = sYmd(d).slice(0, 7); viewCal(main); };
+  $("calPrev").onclick = () => mv(-1); $("calNext").onclick = () => mv(1); $("calNow").onclick = () => { calYM = today.slice(0, 7); viewCal(main); };
+}
+/** スマホ：近い予定（昨日から30日先まで）と、日程未定 */
+function schedListHtml() {
+  const s = schedItems();
+  if (!s.ready) return "";
+  const today = sYmd(new Date()), from = sAdd(today, -1), to = sAdd(today, 30);
+  const list = s.dated.filter((x) => x.date >= from && x.date <= to);
+  if (!list.length && !s.undated.length) return `<div class="mBox schedM"><div class="mH">施工の予定</div><div class="note">30日先までの予定はありません</div></div>`;
+  return `<div class="mBox schedM"><div class="mH">施工の予定</div>${list.map((x) => `<a class="schedRow${x.done ? " done" : ""}" href="#/r/${encodeURIComponent(x.r.id)}"><span class="schedD${x.date === today ? " today" : ""}">${x.date === today ? "今日" : esc(sLbl(x.date))}</span><span><b>${esc(x.r.building)}・${esc(x.r.category)}</b><small>${esc(titleOf(x.r))}</small></span></a>`).join("")}
+    ${s.undated.map((x) => `<a class="schedRow" href="#/r/${encodeURIComponent(x.r.id)}"><span class="schedD und">未定</span><span><b>${esc(x.r.building)}・${esc(x.r.category)}</b><small>${esc(titleOf(x.r))}</small></span></a>`).join("")}</div>`;
+}
+/** 本社の状況を読み終えたら、予定の枠だけ描き直す */
+function schedRefresh() {
+  const b = $("schedBox"); if (b) b.innerHTML = schedStripHtml();
+  const m = $("schedM"); if (m) m.innerHTML = schedListHtml();
+  if (route().name === "cal" && !MOBILE) viewCal($("main"));
+}
 function viewMap(main) {
   const live = S.records.filter((r) => !isHidden(r));
   const st = (id) => { const l = live.filter((r) => r.buildingId === id); return { all: l.length, todo: l.filter(isTodo).length, req: l.filter((r) => r.req && r.src === "new" && adm(r).status !== "done").length, urgent: l.some((r) => r.req && r.urgent && adm(r).status !== "done") }; };
   const nTodo = live.filter(isTodo).length, nReq = live.filter((r) => r.req && r.src === "new" && adm(r).status !== "done").length;
   main.innerHTML = `<h2 class="mapH">山郷の敷地</h2>${hqBannerHtml()}
     <div class="mapKpis"><a class="mapKpi" href="#/list" data-todo="1"><small>未整理の症例</small><b>${nTodo}</b></a><a class="mapKpi" href="#/list" data-req="1"><small>依頼（対応中）</small><b>${nReq}</b></a><a class="mapKpi" href="#/list"><small>症例の合計</small><b>${live.length}</b></a></div>
+    ${MOBILE ? "" : `<div class="panel schedPanel" id="schedBox">${schedStripHtml()}</div>`}
     <div class="panel mapPanel"><div id="siteMapMain"></div></div>`;
   main.querySelectorAll(".mapKpi").forEach((a) => (a.onclick = () => { F.blds = new Set(); F.todo = !!a.dataset.todo; F.req = !!a.dataset.req; }));
   const prev = () => { // 建物を押すと、その建物の近くに吹き出し（この建物ですか？ → 症例／図面・点検）
@@ -653,7 +722,7 @@ async function hqLoad(force) {   // 依頼の一覧を読んだあとに、一�
   hqAt = Date.now();
   try {
     const j = await apiCall({ action: "requestStatus" }, 20000), before = hqNewIds().join();
-    hqTake(j.status); hqDot();
+    hqTake(j.status); hqDot(); schedRefresh();
     if (before !== hqNewIds().join()) refreshView();
   } catch (e) { /* 次の自動更新で */ }
 }
@@ -830,6 +899,7 @@ $("globalSearch").addEventListener("input", (e) => { F.q = e.target.value; if (r
 $("reloadBtn").innerHTML = icon("reload");
 /* ---------- お知らせ（ベル）：新機能と、修正・改善 ---------- */
 const ANNOUNCEMENTS = [ // 新しいものを先頭に。機能を足したら、ここに足す
+  { date: "2026-12-10", type: "feature", text: "本社が決めた「業者が伺う日（訪問予定日）」が、カレンダーで見られるようになりました。PC はマップの上に今週・来週の予定（「ひと月で見る」で月のカレンダー）、スマホは「依頼」タブのいちばん上に近い予定が出ます。押すと、その依頼を開きます。" },
   { date: "2026-12-10", type: "feature", text: "新しい棟「山（Villa -SAN-）」が入りました。敷地マップ（香の駐車場とレセプションのあいだ）と建物の一覧から選べます。連絡先も入っています（分からない分類は本社へ）。" },
   { date: "2026-11-18", type: "feature", text: "依頼の対応の途中で別の対応が必要になった時（補修の時に別の傷が見つかった、など）、本社が「続きの依頼」を立てるようになりました。依頼の「手配の状況」に、元の依頼・続きの依頼が出て、押すとそちらを開けます。続きの依頼は、送った人が「本社」の依頼として一覧にも出ます。" },
   { date: "2026-11-16", type: "feature", text: "本社から依頼に新しい連絡が来ると、マップの上に「本社から新しい連絡があります」の帯と、症例一覧（スマホは「依頼」タブ）に件数の印が出るようになりました。一覧にも「本社から新着」の印が付きます。症例を開いて見ると消えます。" },

@@ -64,7 +64,7 @@ function mReq(main) {
   const all = S.records.filter((r) => r.req && !isHidden(r));
   const open = all.filter((r) => adm(r).status !== "done");
   const list = (MF.reqAll ? all : open).slice().sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || b.t - a.t);
-  main.innerHTML = `<div class="mChips"><button class="mChip${MF.reqAll ? "" : " on"}" data-a="0">対応中・依頼中 ${open.length}</button><button class="mChip${MF.reqAll ? " on" : ""}" data-a="1">完了も見る</button></div>
+  main.innerHTML = `<div id="schedM">${schedListHtml()}</div><div class="mChips"><button class="mChip${MF.reqAll ? "" : " on"}" data-a="0">対応中・依頼中 ${open.length}</button><button class="mChip${MF.reqAll ? " on" : ""}" data-a="1">完了も見る</button></div>
     ${list.map((r) => mCard(r, "req")).join("") || `<div class="empty panel">${MF.reqAll ? "依頼はありません" : "いま対応が必要な依頼はありません"}</div>`}`;
   main.querySelectorAll(".mChip").forEach((b) => (b.onclick = () => { MF.reqAll = b.dataset.a === "1"; mReq(main); }));
   mWire(main, "req");
