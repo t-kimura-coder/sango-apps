@@ -240,3 +240,35 @@ table.tbl { width: 100%; border-collapse: collapse; background: #fff; border: 1p
 
 /* 症例の場所 */
 .placeLine{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:6px 0;font-size:14px}.placeLine .placeBtn{min-height:30px;padding:2px 10px;font-size:13px}
+
+/* 宿泊とシフト（2026-12-10） */
+.stayPanel .stayHead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.stayPanel .stayHead h3 { margin: 0; }
+.stayTabs { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+.stayTab { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
+.stayTab.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.stayRow { display: grid; grid-template-columns: 2.2em auto 1fr; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.stayRow b { font-size: 16px; }
+.stayD { color: var(--muted); font-size: 13px; }
+.sp { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; white-space: nowrap; }
+.sp.free { background: #eef0f2; color: #555; } .sp.out { background: #e3eefa; color: #1d4f86; } .sp.in { background: #e0f3ec; color: #1f6b4f; }
+.sp.oi { background: #fbefd6; color: #7a4f05; } .sp.ac { background: #ece8fb; color: #4b3a9a; } .sp.x { background: #f3e6ee; color: #7a2e55; }
+.stayH { font-weight: 700; margin: 12px 0 4px; }
+.stayStaff { display: flex; justify-content: space-between; padding: 5px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.stayStaff.muted { color: var(--muted); }
+.stayEv { margin-top: 10px; background: #f6f4ef; border-radius: 8px; padding: 8px 10px; font-size: 13px; white-space: pre-wrap; color: #555; }
+.stayWeek { overflow-x: auto; }
+.stayWeek table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 13px; }
+.stayWeek th, .stayWeek td { padding: 5px 4px; border-top: 1px solid var(--line); text-align: center; }
+.stayWeek th.today { color: var(--navy); }
+.stayN { color: var(--muted); font-size: 12px; }
+.stayStrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.stayStrip .sc { border: 1px solid var(--line); border-radius: 8px; padding: 5px 3px; text-align: center; font-size: 12px; min-height: 58px; background: #fff; }
+.stayStrip .sc b { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; font-weight: 600; }
+.stayStrip .sc .sp { padding: 1px 5px; font-size: 11px; }
+.stayStrip .sc.today { border-color: #9bb3cf; }
+.stayStrip .sc.vis { border: 2px solid var(--navy); }
+.stayStrip .sc i { display: block; font-style: normal; font-size: 10px; color: var(--navy); margin-top: 2px; }
+.stayLeg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.stayLeg .sp { margin-right: 4px; }
+@media (max-width: 720px) { .stayStrip .sc b { font-size: 10px; } }

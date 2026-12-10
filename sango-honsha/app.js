@@ -1,7 +1,7 @@
 "use strict";
 /* 山郷サポート 本社：山郷から来た「対応の依頼」の進捗（業者への手配）と、山郷への請求を管理する。
    窓口（GAS）の honshaList / honshaSave だけを使う。合言葉は「本社用」（山郷側の管理者には渡さない）。 */
-const APP_VERSION = 40;
+const APP_VERSION = 41;
 const HONSHA_API_URL = "https://script.google.com/macros/s/AKfycbwK_-2R23HZfPtWS_NUzknStSt2DGKExK7EAyhzfQq598QIhcY0u8LLmpcE_q18OD0y/exec"; // 窓口のURL（人ごとの合言葉が無ければ使えない）
 const P = "sango-honsha-";
 const $ = (id) => document.getElementById(id);
@@ -282,6 +282,67 @@ function fphPinOpts(bid) {
 }
 async function fphInfo() { if (FPH.info) return FPH.info; if (!S.api) return null; FPH.info = await fpPlanInfo(apiCall); return FPH.info; }
 const fphLoad = (bid) => fpPlanLoad(apiCall, bid);   // 端末に控え、版が同じなら控え（floorplan.js）
+/* ---------- 宿泊とシフト（山郷シフト表を、窓口が読むだけ。2026-12-10） ----------
+ * 記号：in＝チェックイン15時ごろ／out＝チェックアウト11時ごろ／out in＝11〜15時に清掃／A・C＝連泊（スタッフが部屋に入る。C はシーツ交換も） */
+let stayTab = "today", stayBusy = false;
+const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const addD = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return ymd(d); };
+const WD = ["日", "月", "火", "水", "木", "金", "土"];
+const dLabel = (s) => { const d = new Date(s + "T12:00:00"); return (d.getMonth() + 1) + "/" + d.getDate() + "（" + WD[d.getDay()] + "）"; };
+/** 記号 → 表示（短い印・説明・色） */
+function stayMark(raw) {
+  const s = String(raw || "").trim(), k = s.toLowerCase().replace(/\s+/g, "");
+  if (!s) return { t: "空き", d: "一日入れる", c: "free" };
+  if (k === "outin") return { t: "out in", d: "清掃 11〜15時 → 15時 in", c: "oi" };
+  if (k === "out") return { t: "out", d: "11時 out。そのあと空き", c: "out" };
+  if (k === "in") return { t: "in", d: "15時ごろ in。それまで空き", c: "in" };
+  if (k === "a") return { t: "連泊 A", d: "タオル・アメニティ・ゴミ回収・薪", c: "ac" };
+  if (k === "c") return { t: "連泊 C", d: "A ＋シーツ交換", c: "ac" };
+  return { t: s.slice(0, 12), d: "", c: "x" };
+}
+async function loadStay(force) {
+  if (!S.api || stayBusy) return;
+  if (!force && S.stay && Date.now() - S.stayAt < 5 * 60 * 1000) return;
+  stayBusy = true;
+  try { const j = await apiCall({ action: "stayShift" }, 60000); S.stay = j; S.stayAt = Date.now(); S.stayErr = ""; }
+  catch (e) { S.stayErr = String((e && e.message) || e); }
+  finally { stayBusy = false; const b = $("stayBox"); if (b) { b.innerHTML = stayBoxHtml(); wireStay(); } const d = $("stayStrip"); if (d) d.innerHTML = stayStripHtml(d.dataset.b, d.dataset.base); }
+}
+function stayBoxHtml() {
+  if (!S.stay) return `<div class="note">${S.stayErr ? "シフト表を読めませんでした（" + esc(S.stayErr.slice(0, 60)) + "）" : "シフト表を読んでいます…"}</div>`;
+  const today = ymd(new Date()), days = S.stay.days || {}, blds = S.stay.buildings || [];
+  const tabs = [["today", "今日"], ["tomorrow", "明日"], ["week", "今週"]].map(([k, l]) => `<button type="button" class="stayTab${stayTab === k ? " on" : ""}" data-st="${k}">${l}${k === "today" ? " " + dLabel(today) : k === "tomorrow" ? " " + dLabel(addD(today, 1)) : ""}</button>`).join("");
+  let body = "";
+  if (stayTab === "week") {
+    const ds = [0, 1, 2, 3, 4, 5, 6].map((i) => addD(today, i));
+    body = `<div class="stayWeek"><table><tr><th></th>${ds.map((d) => `<th${d === today ? ' class="today"' : ""}>${esc(dLabel(d))}</th>`).join("")}</tr>${blds.map((b) => `<tr><th>${esc(b.label)}</th>${ds.map((d) => { const m = stayMark(((days[d] || {}).stay || {})[b.id]); return `<td><span class="sp ${m.c}" title="${esc(m.d)}">${esc(m.t)}</span></td>`; }).join("")}</tr>`).join("")}
+      <tr><th>人</th>${ds.map((d) => `<td class="stayN">${((days[d] || {}).staff || []).length}人</td>`).join("")}</tr></table></div>`;
+  } else {
+    const d = stayTab === "today" ? today : addD(today, 1), day = days[d];
+    if (!day) body = `<div class="note">この日は、シフト表にまだありません</div>`;
+    else {
+      body = `<div class="stayList">${blds.map((b) => { const m = stayMark(day.stay[b.id]); return `<div class="stayRow"><b>${esc(b.label)}</b><span class="sp ${m.c}">${esc(m.t)}</span><span class="stayD">${esc(m.d)}</span></div>`; }).join("")}</div>
+        <div class="stayH">シフト（宿泊）</div>${(day.staff || []).map((p) => `<div class="stayStaff"><span>${esc(p.name)}</span><span>${esc(p.time)}</span></div>`).join("") || `<div class="note">働く人は、シフト表にありません</div>`}
+        ${day.off ? `<div class="stayStaff muted"><span>休み・希望休など</span><span>${day.off}人</span></div>` : ""}
+        ${day.event ? `<div class="stayEv">${esc(day.event)}</div>` : ""}`;
+    }
+  }
+  const at = S.stay.updated ? new Date(S.stay.updated) : null;
+  return `<div class="stayHead"><h3>宿泊とシフト</h3><span class="note">山郷シフト表 ${at ? at.getHours() + ":" + String(at.getMinutes()).padStart(2, "0") + " 時点" : ""}　<button type="button" class="linkBtn" id="stayReload">読み直す</button></span></div><div class="stayTabs">${tabs}</div>${body}`;
+}
+function wireStay() {
+  document.querySelectorAll(".stayTab").forEach((b) => (b.onclick = () => { stayTab = b.dataset.st; const box = $("stayBox"); if (box) { box.innerHTML = stayBoxHtml(); wireStay(); } }));
+  const r = $("stayReload"); if (r) r.onclick = () => { S.stay = null; const box = $("stayBox"); if (box) box.innerHTML = stayBoxHtml(); loadStay(true); };
+}
+/** 依頼の詳細：その棟の2週間（訪問予定日があれば、その2日前から） */
+function stayStripHtml(bid, base) {
+  if (!S.stay) return `<div class="note">${S.stayErr ? "シフト表を読めませんでした" : "シフト表を読んでいます…"}</div>`;
+  if (!(S.stay.buildings || []).some((b) => b.id === bid)) return "";
+  const today = ymd(new Date()), start = base && base > today ? addD(base, -2) : today, days = S.stay.days || {};
+  const ds = Array.from({ length: 14 }, (_, i) => addD(start, i));
+  return `<div class="stayStrip">${ds.map((d) => { const m = stayMark(((days[d] || {}).stay || {})[bid]), has = !!days[d]; return `<div class="sc${d === base ? " vis" : ""}${d === today ? " today" : ""}"><b>${esc(dLabel(d))}</b>${has ? `<span class="sp ${m.c}">${esc(m.t)}</span>` : `<span class="note">―</span>`}${d === base ? `<i>訪問予定</i>` : ""}</div>`; }).join("")}</div>
+    <div class="stayLeg"><span><span class="sp free">空き</span>一日入れる</span><span><span class="sp out">out</span>11時以降</span><span><span class="sp in">in</span>15時まで</span><span><span class="sp oi">out in</span>清掃の11〜15時</span><span><span class="sp ac">連泊</span>スタッフ入室あり</span></div>`;
+}
 async function viewMap(main) {
   if (!S.api) return viewEmptyApi(main);
   const counts = { all: S.records.length, open: 0, todo: 0, work: 0, billing: 0, billed: 0 };
@@ -298,10 +359,12 @@ async function viewMap(main) {
   const chips = BLDS.map((b) => { const st = bldStat(b.id); return `<button class="bchip ${st.tone}" data-b="${esc(b.id)}">${esc(b.name)}${st.open ? `<b>${st.open}</b>` : ""}${st.nNew ? `<i>新着</i>` : ""}</button>`; }).join("");
   const todo = S.records.filter((r) => stage(r) === "todo").sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || b.t - a.t).slice(0, 5);
   main.innerHTML = `<h2>山郷の敷地</h2>${lateBanner()}${kpiHtml(counts)}
+    <div class="panel stayPanel" id="stayBox">${stayBoxHtml()}</div>
     <div class="mapCard">${zone ? `<button class="zoneBack" id="zoneBack">← 敷地全体（${zone.name}を表示中）</button>` : ""}<div class="mapWrap${zone ? " zoomed" : ""}" style="aspect-ratio:${vw} / ${vh}">${svg || `<div class="empty">マップを読み込めませんでした。下の一覧から選んでください。</div>`}${svg ? spots : ""}</div>
       <div class="mapLegend"><span><i class="lg todo"></i>未手配あり</span><span><i class="lg bill"></i>請求待ちあり</span><span><i class="lg work"></i>進行中</span><span class="note">${narrow && !zone ? "エリアを押すと、拡大します" : "建物を押すと、その建物の吹き出しが出ます"}</span></div></div>
     <div class="bchips">${chips}</div>
     <h3 class="subH">いま手配が必要な依頼</h3>${todo.map((r) => `<a class="card urgentLine" href="#/r/${encodeURIComponent(r.id)}"><div class="cardImg">${bldImg(r.building_id)}</div><div class="cardBody"><div class="top">${r.urgent ? `<span class="chip urgent">急ぎ</span>` : ""}<span class="ttl">${catImg(r.category_id)}${esc(r.building)}｜${esc(r.category)}</span></div><div class="what">${esc(r.what)}</div><div class="meta">${fmtDate(r.t)}　${esc(r.sender)}</div></div></a>`).join("") || `<div class="note" style="padding:6px 2px">未手配の依頼は、ありません</div>`}`;
+  wireStay(); loadStay(false);
   const wrap = main.querySelector(".mapWrap");
   const showPrev = (id) => { // 建物を押すと、その建物の近くに吹き出し（この建物ですか？ → 依頼／図面・点検）
     const b = BLDS.find((x) => x.id === id) || { id, name: id }, st = bldStat(id);
@@ -422,6 +485,7 @@ function viewDetail(main, id) {
       <dl class="kv"><dt>日付</dt><dd>${fmtDate(r.t)}</dd><dt>送った人</dt><dd>${esc(r.sender)}</dd><dt>何が起きたか</dt><dd>${esc(r.what)}</dd><dt>対応・希望</dt><dd>${esc(r.how || "—")}</dd><dt>山郷が見た業者</dt><dd>${esc(r.vendor || "—")}</dd></dl>
       <div class="photos" id="photos"></div></div>
     ${relHtml(r)}
+    <div class="panel stayPanel" id="stayDetail"><h3>${esc(r.building)}の宿泊（業者の日程を決める時に）</h3><div id="stayStrip" data-b="${esc(r.building_id)}" data-base="${esc(it.visit_at || "")}">${stayStripHtml(r.building_id, it.visit_at || "")}</div></div>
     <div class="panel replyPanel"><h3>山郷への返事（山郷に表示されます）</h3>
       <div class="note" style="margin-bottom:8px">リーダー・管理者の画面に、「手配済み」の段階と、ここに書いた内容が出ます。<b>手配先の名前・粗利を乗せた請求額は、出ません。</b></div>
       <div class="form">
@@ -499,6 +563,8 @@ function viewDetail(main, id) {
     if (!t) { toast("メモの文を入れてください"); $("fMemoAdd").focus(); return; }
     if (await memoCall({ memo_add: t }, $("fMemoSend"), "メモを足しました")) $("fMemoAdd").value = "";
   };
+  loadStay(false);   // 宿泊（シフト表）。この棟がシフト表に無ければ、枠ごと出さない
+  if (S.stay && !(S.stay.buildings || []).some((b) => b.id === r.building_id)) $("stayDetail").hidden = true;
   // ---- 続きの依頼 ----
   $("followOpen").onclick = () => { $("followBox").hidden = false; $("followOpen").hidden = true; $("followWhat").focus(); };
   $("followCancel").onclick = () => { $("followBox").hidden = true; $("followOpen").hidden = false; };
