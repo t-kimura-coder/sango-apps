@@ -338,4 +338,6 @@
       </g>
     </g>
   </g>
+
+  <g id="villa-san" data-name="山（2026-12 追加。公式の地図には無いので工事部で描き足し）"><rect x="119.0" y="131.0" width="26.0" height="31.0" rx="1" ry="1" style="fill: #003c1e;"/><text x="132.0" y="112.0" text-anchor="middle" style="font-family: 'Shippori Mincho', 'Yu Mincho', serif; font-size: 13px; fill: #4d4d4d;">山</text><text x="132.0" y="120.0" text-anchor="middle" style="font-family: 'Times New Roman', serif; font-size: 5.6px; fill: #4d4d4d;">Villa -SAN-</text><line x1="132.0" y1="122.0" x2="132.0" y2="131.0" style="stroke: #7d9a8a; stroke-width: .5px;"/></g>
 </svg>

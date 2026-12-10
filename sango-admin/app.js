@@ -3,11 +3,11 @@
    管理者が金額・原因・メモを書き足して整理する。書き足した内容はフォルダ内の「管理データ.json」1ファイルに保存する。
    編集できるのは山郷側の管理者のPC1台だけ（ほかのPCは閲覧専用）。社内データはアプリに持たない。 */
 
-const APP_VERSION = 50;
+const APP_VERSION = 51;
 const ADMIN_API_URL = "https://script.google.com/macros/s/AKfycbwK_-2R23HZfPtWS_NUzknStSt2DGKExK7EAyhzfQq598QIhcY0u8LLmpcE_q18OD0y/exec"; // 窓口のURL（人ごとの合言葉が無ければ使えない）
 const ADMIN_FILE = "管理データ.json";
 const CAUSES = ["経年劣化", "施工不良", "使い方", "自然災害", "不明", "その他"];
-const BLD_ORDER = ["haru", "kou", "wa", "chi", "u", "larch", "haruka", "botanical", "kumajirushi", "reception", "gaiko"];
+const BLD_ORDER = ["haru", "kou", "wa", "chi", "u", "san", "larch", "haruka", "botanical", "kumajirushi", "reception", "gaiko"];
 const P = "sango-admin-";
 
 const $ = (id) => document.getElementById(id);
@@ -830,6 +830,7 @@ $("globalSearch").addEventListener("input", (e) => { F.q = e.target.value; if (r
 $("reloadBtn").innerHTML = icon("reload");
 /* ---------- お知らせ（ベル）：新機能と、修正・改善 ---------- */
 const ANNOUNCEMENTS = [ // 新しいものを先頭に。機能を足したら、ここに足す
+  { date: "2026-12-10", type: "feature", text: "新しい棟「山（Villa -SAN-）」が入りました。敷地マップ（香の駐車場とレセプションのあいだ）と建物の一覧から選べます。連絡先も入っています（分からない分類は本社へ）。" },
   { date: "2026-11-18", type: "feature", text: "依頼の対応の途中で別の対応が必要になった時（補修の時に別の傷が見つかった、など）、本社が「続きの依頼」を立てるようになりました。依頼の「手配の状況」に、元の依頼・続きの依頼が出て、押すとそちらを開けます。続きの依頼は、送った人が「本社」の依頼として一覧にも出ます。" },
   { date: "2026-11-16", type: "feature", text: "本社から依頼に新しい連絡が来ると、マップの上に「本社から新しい連絡があります」の帯と、症例一覧（スマホは「依頼」タブ）に件数の印が出るようになりました。一覧にも「本社から新着」の印が付きます。症例を開いて見ると消えます。" },
   { date: "2026-11-16", type: "feature", text: "依頼の「手配の状況」で、本社からの連絡が、日時つきで新しい順に並ぶようになりました（一番新しい連絡は黄色）。前の連絡も残るので、手配の流れが追えます。" },
